@@ -33,6 +33,11 @@ export async function handleSubmit(event) {
     await submitLogin(form, formValues(form));
     return;
   }
+  if (action === "register") {
+    event.preventDefault();
+    await submitRegister(form, formValues(form));
+    return;
+  }
   if (action === "create-incident") {
     event.preventDefault();
     await submitCreateIncident(form, formValues(form));
@@ -116,6 +121,56 @@ function loginMessage(error) {
   if (error.status === 401) return "Correo o contraseña incorrectos.";
   if (error.status === 403) return "Tu cuenta no tiene acceso. Contacta a soporte.";
   return errorMessage(error);
+}
+
+async function submitRegister(form, values) {
+  form.querySelector("[data-register-error]").textContent = "";
+  const name = String(values["register-name"] ?? "").trim();
+  const email = String(values["register-email"] ?? "").trim().toLowerCase();
+  const password = String(values["register-password"] ?? "");
+  const confirmation = String(values["confirm-password"] ?? "");
+  const areaId = values.areaId;
+
+  if (name.length < 2 || name.length > 120) {
+    setFormError(form, "Escribe tu nombre completo (2–120 caracteres).", "register-name");
+    return;
+  }
+  if (!EMAIL_PATTERN.test(email)) {
+    setFormError(form, "Escribe un correo válido.", "register-email");
+    return;
+  }
+  if (password.length < 8 || password.length > 128 || new TextEncoder().encode(password).length > 72) {
+    setFormError(form, "La contraseña debe tener 8 caracteres como mínimo y no superar 72 bytes.", "register-password");
+    return;
+  }
+  if (password !== confirmation) {
+    setFormError(form, "Las contraseñas no coinciden.", "confirm-password");
+    return;
+  }
+  if (!areaId) {
+    setFormError(form, "Selecciona tu área.", "areaId");
+    return;
+  }
+
+  setBusy(form, true, "Creando cuenta…");
+  try {
+    const response = await authApi.register({ nombre: name, correo: email, password, areaId });
+    const session = dataOf(response);
+    saveSession({ usuario: session.usuario, token: session.token, demo: false });
+    navigate(redirectTarget(), { replace: true });
+  } catch (error) {
+    const message = error.status === 409
+      ? "Ya existe una cuenta con ese correo. Inicia sesión o usa otro correo."
+      : error.code === "AREA_INEXISTENTE"
+        ? "El área seleccionada ya no está disponible. Vuelve a elegir una."
+        : error.code === "DEMASIADOS_INTENTOS_REGISTRO"
+          ? "Se alcanzó el límite de registros. Intenta de nuevo más tarde."
+          : errorMessage(error);
+    setFormError(form, message);
+    setConnectionFrom(error);
+  } finally {
+    setBusy(form, false);
+  }
 }
 
 async function submitCreateIncident(form, values) {

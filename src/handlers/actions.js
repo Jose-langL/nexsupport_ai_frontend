@@ -38,6 +38,9 @@ export async function handleAction(event) {
     case "toggle-password":
       togglePassword(actionElement);
       break;
+    case "auth-mode":
+      selectAuthMode(actionElement);
+      break;
     case "toggle-menu":
       toggleMenu(actionElement);
       break;
@@ -87,7 +90,7 @@ function goBack() {
 }
 
 function togglePassword(button) {
-  const input = document.querySelector('[name="password"]');
+  const input = document.getElementById(button.dataset.passwordTarget || "password");
   if (!input) return;
 
   const isShowing = input.type === "password";
@@ -95,6 +98,23 @@ function togglePassword(button) {
   button.textContent = isShowing ? "Ocultar" : "Mostrar";
   button.setAttribute("aria-label", isShowing ? "Ocultar contraseña" : "Mostrar contraseña");
   button.setAttribute("aria-pressed", String(isShowing));
+}
+
+function selectAuthMode(button) {
+  const mode = button.dataset.mode;
+  if (mode !== "login" && mode !== "register") return;
+
+  document.querySelectorAll(".auth-tab").forEach((tab) => {
+    const active = tab.dataset.mode === mode;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", String(active));
+    tab.setAttribute("tabindex", active ? "0" : "-1");
+  });
+
+  document.querySelectorAll(".auth-panel").forEach((panel) => {
+    panel.hidden = panel.id !== `${mode}-panel`;
+  });
+  document.querySelector(`#${mode}-panel input`)?.focus();
 }
 
 function toggleMenu(button) {
