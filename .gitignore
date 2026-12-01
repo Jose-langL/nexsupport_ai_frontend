@@ -1,29 +1,26 @@
-# Dependencias
 node_modules/
 
-# Build
 dist/
 dist-ssr/
+vite.config.js.timestamp-*
+*.timestamp-*.mjs
 
-# Entorno
+vite.config.js.timestamp-*.mjs
+
 .env
 .env.local
 .env.*.local
 
-# Editores
 .vscode/
 .idea/
 *.swp
 
-# Sistema
 .DS_Store
 Thumbs.db
 
-# Pruebas
 coverage/
 playwright-report/
 test-results/
 
-# Logs
 *.log
 npm-debug.log*

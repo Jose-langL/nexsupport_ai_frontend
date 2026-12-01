@@ -1,8 +1,17 @@
-# Uso de IA en la implementación
+# Notas sobre el uso de IA
 
-- Se generó y revisó la estructura inicial de la interfaz, los componentes DOM, estilos y flujo de navegación.
-- La implementación fue contrastada con `docs/00` a `docs/14` y el contrato `../nexsupport_ai_backend/docs/api-contract.md`.
-- Se revisaron los límites documentados de autenticación y catálogos: los flujos demo están identificados y las pantallas de administración no simulan persistencia.
-- El renderizado de datos usa nodos DOM y `textContent`; las peticiones HTTP se centralizan en `src/api.js` y solo usan `/api/*`.
-- No se incluyeron claves, credenciales ni datos reales de usuarios en el código.
-información
+Usé herramientas de IA como apoyo para armar pantallas, ordenar algunos módulos y preparar documentación. El código y los textos del repositorio se revisaron antes de integrarlos.
+
+## Decisiones que se mantienen
+
+- El frontend solo se comunica con el backend por rutas `/api/*`.
+- Las llamadas HTTP están en `src/api/`. Las pantallas no llaman a `fetch` directamente.
+- Los datos de usuario se muestran como texto en el DOM; no se usa `innerHTML` para pintarlos.
+- La sesión demo y los catálogos temporales están señalados en la interfaz. No reemplazan funciones que el backend todavía no ofrece.
+- No se guardan claves ni credenciales en el código.
+
+## Pendientes del backend
+
+El login real y los endpoints para administrar categorías, usuarios y áreas no están disponibles. Por eso el login demo solo sirve para navegar la aplicación y las pantallas de administración no guardan cambios.
+
+La colección de Postman contiene pruebas definidas para la API. Para saber si pasan, hay que ejecutarlas con el backend levantado y con sus datos de prueba.
