@@ -333,8 +333,11 @@ function renderIncidentForm(main) {
   const users = [{ value: "2", label: "Luis Ramírez · Soporte (temporal)" }, { value: "1", label: "Ana Morales · TI (temporal)" }];
   const form = h("form", { class: "form-panel", "data-action": "create-incident", novalidate: true }, [field("Título", "titulo", { required: true, minlength: 5, maxlength: 200 }), field("Descripción", "descripcion", { textarea: true, required: true, minlength: 10, maxlength: 5000, rows: 6 }), h("div", { class: "form-grid" }, [field("Categoría", "categoriaId", { select: categories, required: true }), field("Prioridad", "prioridad", { select: ["BAJA", "MEDIA", "ALTA", "CRITICA"].map((value) => ({ value, label: value === "CRITICA" ? "Crítica" : value[0] + value.slice(1).toLowerCase() })), required: true })]), field("Usuario responsable", "usuarioId", { select: users, required: true, hint: "Catálogo temporal: confirma IDs con el backend." }), notice("El incidente se creará con estado Abierto. Los catálogos son temporales hasta que exista su API.", "warning"), h("p", { class: "form-error", role: "alert" }), h("div", { class: "form-actions" }, [link("Cancelar", "/incidentes", "button button--secondary"), h("button", { class: "button button--primary", type: "submit" }, "Crear incidente")])]);
   const description = form.querySelector("[name=descripcion]");
-  const counter = h("small", { class: "field-hint counter", "aria-live": "polite", text: "0 / 5000" });
+  const counter = h("small", { id: "descripcion-counter", class: "field-hint counter", "aria-live": "polite", text: "0 / 5000" });
   description.parentElement.append(counter);
+  const describedBy = new Set((description.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean));
+  describedBy.add(counter.id);
+  description.setAttribute("aria-describedby", [...describedBy].join(" "));
   description.addEventListener("input", () => { counter.textContent = `${description.value.length} / 5000`; });
   main.replaceChildren(h("div", { class: "page page--narrow" }, [pageHeader("Nuevo incidente", "Describe el problema para que el equipo pueda investigarlo."), form]));
 }
