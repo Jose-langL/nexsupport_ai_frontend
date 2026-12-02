@@ -17,6 +17,8 @@ Este repositorio contiene **la documentación del frontend**. El código se impl
 | Contrato de API consumido | ✅ Definido en `docs/06-contrato-api.md` |
 | Autenticación | ⚠️ Diseñada, pero **sin endpoint en el backend** (ver `docs/13-bloqueos-backend.md`) |
 | Catálogos (categorías, usuarios, áreas) | ⚠️ Diseñados, pero **sin endpoint en el backend** |
+| Pruebas funcionales (Postman) | ✅ 10 pruebas en `postman/` (ejecución requiere backend) |
+| Documento de pruebas y cierre | ✅ En `docs/16-documento-pruebas-y-cierre.md` |
 
 ---
 
@@ -55,6 +57,8 @@ Este repositorio contiene **la documentación del frontend**. El código se impl
 | [docs/12-pruebas-y-calidad.md](docs/12-pruebas-y-calidad.md) | Plan de pruebas y mapeo a las pruebas funcionales del proyecto. |
 | [docs/13-bloqueos-backend.md](docs/13-bloqueos-backend.md) | Brechas del backend que afectan al frontend y contratos propuestos. |
 | [docs/14-convenciones.md](docs/14-convenciones.md) | Nombres, commits, ramas, revisión y uso de IA. |
+| [docs/15-tablero-tareas.md](docs/15-tablero-tareas.md) | Tablero de tareas NSA-21 a NSA-27 y convención de ramas. |
+| [docs/16-documento-pruebas-y-cierre.md](docs/16-documento-pruebas-y-cierre.md) | Estrategia, resultados de pruebas y cierre. |
 
 ---
 
