@@ -1,18 +1,19 @@
 import { apiRequest } from "./client.js";
 
-
 export const asistenteApi = {
-  consultar: function (body) {
+  consultar(datos) {
     return apiRequest("/asistente/consultar", {
       method: "POST",
-      body: JSON.stringify(body),
-      timeout: 45000,
+      body: JSON.stringify(datos),
+      timeout: 45_000,
     });
   },
-  calificar: function (respuestaId, body) {
-    return apiRequest(`/respuestas/${encodeURIComponent(respuestaId)}/calificaciones`, {
+
+  calificar(respuestaId, datos) {
+    const ruta = `/respuestas/${encodeURIComponent(respuestaId)}/calificaciones`;
+    return apiRequest(ruta, {
       method: "POST",
-      body: JSON.stringify(body),
+      body: JSON.stringify(datos),
     });
   },
 };
