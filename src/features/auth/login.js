@@ -1,7 +1,5 @@
 import { app, h } from "../../core/dom.js";
 import { themeButton } from "../../core/theme.js";
-import { button, notice } from "../../ui/base.js";
-import { field } from "../../ui/forms.js";
 
 const ICON_USER = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8a7 7 0 0 1 14 0";
 const ICON_LOCK = "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z";
@@ -11,14 +9,6 @@ export function renderLogin() {
 
   const correo = createLoginField("correo", "email", "Correo electrónico", ICON_USER);
   const password = createPasswordField();
-  const demoRole = field("Rol para la sesión demo", "demoRole", {
-    select: [
-      { value: "USUARIO", label: "Usuario" },
-      { value: "ADMINISTRADOR", label: "Administrador" },
-    ],
-    hint: "No uses una contraseña real en esta demostración.",
-  });
-
   const form = h("form", {
     class: "login-form",
     "data-action": "login",
@@ -36,11 +26,6 @@ export function renderLogin() {
     h("p", { class: "field-error", id: "password-error", "aria-live": "polite" }),
     h("p", { class: "form-error", role: "alert", "data-login-error": "" }),
     h("button", { class: "login-submit", type: "submit", text: "Entrar" }),
-    h("div", { class: "login-demo" }, [
-      notice("El backend todavía no ofrece autenticación. La sesión demo solo permite recorrer la interfaz y no protege datos.", "warning"),
-      demoRole,
-      button("Entrar en modo demo", "demo-login", "secondary"),
-    ]),
   ]);
 
   const panel = h("section", { class: "login-card" }, [

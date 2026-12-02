@@ -111,7 +111,7 @@ async function submitLogin(form, values) {
 
 function loginMessage(error) {
   if (error.code === "RUTA_NO_ENCONTRADA") {
-    return "El backend aún no implementa el acceso. Puedes usar el modo de demostración.";
+    return "El servicio de acceso no está disponible en este momento.";
   }
   if (error.status === 401) return "Correo o contraseña incorrectos.";
   if (error.status === 403) return "Tu cuenta no tiene acceso. Contacta a soporte.";

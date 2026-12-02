@@ -20,9 +20,6 @@ export async function handleAction(event) {
     case "logout":
       logout();
       break;
-    case "demo-login":
-      demoLogin();
-      break;
     case "dismiss-toast":
       dismissToast();
       break;
@@ -80,33 +77,6 @@ function logout() {
   navigate("/login", { replace: true });
 }
 
-function demoLogin() {
-  const role = document.querySelector("[name=demoRole]")?.value ?? "USUARIO";
-  let user;
-
-  if (role === "ADMINISTRADOR") {
-    user = {
-      id: 1,
-      nombre: "Ana Morales",
-      correo: "ana.morales@example.com",
-      rol: role,
-      activo: true,
-      area: { id: 1, nombre: "TI" },
-    };
-  } else {
-    user = {
-      id: 2,
-      nombre: "Luis Ramírez",
-      correo: "luis.ramirez@example.com",
-      rol: role,
-      activo: true,
-      area: { id: 2, nombre: "Soporte" },
-    };
-  }
-
-  saveSession({ usuario: user, demo: true });
-  navigate(redirectTarget(), { replace: true });
-}
 
 function goBack() {
   if (history.length > 1) {
