@@ -1,4 +1,3 @@
-
 import { h, escapePath, fmtDate, listOf, text } from "../../core/dom.js";
 import { incidentesApi } from "../../api/incidentes.js";
 import { badge, emptyState, link } from "../../ui/base.js";
@@ -9,51 +8,61 @@ const FILTER_KEYS = ["fechaInicio", "fechaFin", "categoriaId", "prioridad", "est
 
 export function renderIncidentList(main) {
   const filters = getFilters(FILTER_KEYS);
+  const params = new URLSearchParams(location.search);
+  const currentPage = params.get("page") || 1;
+
   return renderCollection(main, {
     title: "Incidentes",
     description: "Registra problemas y sigue su resolución.",
     filters: FILTER_KEYS,
     actions: [link("Nuevo incidente", "/incidentes/nuevo", "button button--primary")],
-    load: () => incidentesApi.listar({ ...filters, page: new URLSearchParams(location.search).get("page") ?? 1, limit: 20 }),
-    content: (body) => incidentTable(body, filters),
+    load: function () {
+      return incidentesApi.listar({ ...filters, page: currentPage, limit: 20 });
+    },
+    content: function (body) {
+      return createIncidentTable(body, filters);
+    },
   });
 }
 
-function incidentTable(body, filters) {
-  const items = listOf(body);
+function createIncidentTable(body, filters) {
+  const incidents = listOf(body);
   const hasFilters = Object.values(filters).some(Boolean);
 
-  if (!items.length) {
-    return emptyState(
-      hasFilters ? "No hay resultados con estos filtros" : "Aún no hay incidentes",
-      "Puedes cambiar los filtros o registrar un incidente.",
-      hasFilters ? link("Limpiar filtros", "/incidentes", "button button--secondary") : link("Crear incidente", "/incidentes/nuevo", "button button--primary"),
-    );
+  if (!incidents.length) {
+    let title = "Aún no hay incidentes";
+    let action = link("Crear incidente", "/incidentes/nuevo", "button button--primary");
+
+    if (hasFilters) {
+      title = "No hay resultados con estos filtros";
+      action = link("Limpiar filtros", "/incidentes", "button button--secondary");
+    }
+
+    return emptyState(title, "Puedes cambiar los filtros o registrar un incidente.", action);
   }
 
   const rows = [];
-  for (const item of items) {
+  for (const incident of incidents) {
     let categoryName = "—";
-    if (item.categoria && item.categoria.nombre !== undefined && item.categoria.nombre !== null) {
-      categoryName = item.categoria.nombre;
+    if (incident.categoria && incident.categoria.nombre !== undefined && incident.categoria.nombre !== null) {
+      categoryName = incident.categoria.nombre;
     }
 
-    let userName = `#${text(item.usuarioId)}`;
-    if (item.usuario && item.usuario.nombre !== undefined && item.usuario.nombre !== null) {
-      userName = item.usuario.nombre;
+    let userName = `#${text(incident.usuarioId)}`;
+    if (incident.usuario && incident.usuario.nombre !== undefined && incident.usuario.nombre !== null) {
+      userName = incident.usuario.nombre;
     }
 
-    const incidentUrl = `/incidentes/${escapePath(item.id)}`;
-    const row = h("tr", {}, [
-      h("td", {}, link(`#${item.id}`, incidentUrl, "table-link")),
-      h("td", {}, link(text(item.titulo), incidentUrl, "table-link")),
+    const incidentUrl = `/incidentes/${escapePath(incident.id)}`;
+    rows.push(h("tr", {}, [
+      h("td", {}, link(`#${incident.id}`, incidentUrl, "table-link")),
+      h("td", {}, link(text(incident.titulo), incidentUrl, "table-link")),
       h("td", { text: categoryName }),
-      h("td", {}, badge(item.prioridad)),
-      h("td", {}, badge(item.estado)),
-      h("td", { text: fmtDate(item.fechaCreacion) }),
+      h("td", {}, badge(incident.prioridad)),
+      h("td", {}, badge(incident.estado)),
+      h("td", { text: fmtDate(incident.fechaCreacion) }),
       h("td", { text: userName }),
-    ]);
-    rows.push(row);
+    ]));
   }
 
   return h("div", {}, [
