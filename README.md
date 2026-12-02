@@ -44,13 +44,6 @@ src/
 
 Las pantallas llaman a los módulos de `api/`; estos usan `api/client.js` para las peticiones. Las peticiones del frontend pasan por `/api`.
 
-## Lo que todavía depende del backend
-
-- El login real no está disponible. La pantalla permite entrar en modo demo, que solo sirve para recorrer la interfaz y no protege datos.
-- Las categorías y usuarios de algunos formularios son datos temporales.
-- Las pantallas de administración existen, pero no guardan cambios porque faltan endpoints para esos catálogos.
-- Los datos de perfil salen de la sesión local.
-
 ## Documentos y pruebas
 
 - [Contrato de API](docs/06-contrato-api.md): endpoints que usa el frontend.
@@ -66,3 +59,6 @@ Las pantallas llaman a los módulos de `api/`; estos usan `api/client.js` para l
 | Administrador | Lo anterior, más edición de artículos y administración de catálogos. |
 
 Las rutas de administración se ocultan o protegen desde el frontend. El backend también debe validar los permisos.
+
+## Reposiorio Backend
+https://github.com/Jose-langL/nexsupport_ai_backend.git
