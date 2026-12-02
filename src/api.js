@@ -83,6 +83,10 @@ export function errorMessage(error) {
   return messages[error?.code] ?? error?.message ?? messages.ERROR_INTERNO;
 }
 
+export const saludApi = {
+  verificar: () => apiRequest("/health"),
+};
+
 export const incidentesApi = {
   listar: (filters) => apiRequest(`/incidentes?${queryString({ page: 1, limit: 20, ...filters })}`),
   obtener: (id) => apiRequest(`/incidentes/${encodeURIComponent(id)}`),
