@@ -1,31 +1,44 @@
 import { apiRequest, queryString } from "./client.js";
 
-
 export const articulosApi = {
-  listar: function (filters) {
-    const values = Object.assign({ page: 1, limit: 20 }, filters);
-    return apiRequest(`/articulos?${queryString(values)}`);
+  listar(filtros) {
+    const parametros = Object.assign({ page: 1, limit: 20 }, filtros);
+    return apiRequest(`/articulos?${queryString(parametros)}`);
   },
-  obtener: function (id) {
+
+  obtener(id) {
     return apiRequest(`/articulos/${encodeURIComponent(id)}`);
   },
-  crear: function (body) {
-    return apiRequest("/articulos", { method: "POST", body: JSON.stringify(body) });
+
+  crear(datos) {
+    return apiRequest("/articulos", {
+      method: "POST",
+      body: JSON.stringify(datos),
+    });
   },
-  actualizar: function (id, body) {
-    return apiRequest(`/articulos/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) });
+
+  actualizar(id, datos) {
+    return apiRequest(`/articulos/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(datos),
+    });
   },
-  cambiarEstado: function (id, body) {
-    return apiRequest(`/articulos/${encodeURIComponent(id)}/estado`, { method: "PATCH", body: JSON.stringify(body) });
+
+  cambiarEstado(id, datos) {
+    return apiRequest(`/articulos/${encodeURIComponent(id)}/estado`, {
+      method: "PATCH",
+      body: JSON.stringify(datos),
+    });
   },
-  
-  reindexar: function (articuloId) {
-    const body = { motivo: "manual" };
-    if (articuloId) body.articuloId = articuloId;
+
+  reindexar(articuloId) {
+    const datos = { motivo: "manual" };
+    if (articuloId) datos.articuloId = articuloId;
+
     return apiRequest("/articulos/reindexar", {
       method: "POST",
-      body: JSON.stringify(body),
-      timeout: 60000,
+      body: JSON.stringify(datos),
+      timeout: 60_000,
     });
   },
 };

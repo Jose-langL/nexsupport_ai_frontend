@@ -1,22 +1,31 @@
 import { apiRequest, queryString } from "./client.js";
 
-
 export const incidentesApi = {
-  listar: function (filters) {
-    const values = Object.assign({ page: 1, limit: 20 }, filters);
-    return apiRequest(`/incidentes?${queryString(values)}`);
+  listar(filtros) {
+    const parametros = Object.assign({ page: 1, limit: 20 }, filtros);
+    return apiRequest(`/incidentes?${queryString(parametros)}`);
   },
-  obtener: function (id) {
+
+  obtener(id) {
     return apiRequest(`/incidentes/${encodeURIComponent(id)}`);
   },
-  crear: function (body) {
-    return apiRequest("/incidentes", { method: "POST", body: JSON.stringify(body) });
+
+  crear(datos) {
+    return apiRequest("/incidentes", {
+      method: "POST",
+      body: JSON.stringify(datos),
+    });
   },
-  cambiarEstado: function (id, estado) {
-    const body = JSON.stringify({ estado: estado });
-    return apiRequest(`/incidentes/${encodeURIComponent(id)}/estado`, { method: "PATCH", body: body });
+
+  cambiarEstado(id, estado) {
+    const datos = JSON.stringify({ estado });
+    return apiRequest(`/incidentes/${encodeURIComponent(id)}/estado`, {
+      method: "PATCH",
+      body: datos,
+    });
   },
-  asistencias: function (id) {
+
+  asistencias(id) {
     return apiRequest(`/incidentes/${encodeURIComponent(id)}/asistencias`);
   },
 };

@@ -1,11 +1,31 @@
 import { apiRequest, queryString } from "./client.js";
 
+function obtenerRuta(nombre, filtros) {
+  return apiRequest(`/analitica/${nombre}?${queryString(filtros)}`);
+}
 
 export const analiticaApi = {
-  dashboard: (filters) => apiRequest(`/analitica/dashboard?${queryString(filters)}`),
-  resumen: (filters) => apiRequest(`/analitica/resumen?${queryString(filters)}`),
-  tendencia: (filters) => apiRequest(`/analitica/tendencia-semanal?${queryString(filters)}`),
-  categorias: (filters) => apiRequest(`/analitica/por-categoria?${queryString(filters)}`),
-  rag: (filters) => apiRequest(`/analitica/rag?${queryString(filters)}`),
-  calificaciones: (filters) => apiRequest(`/analitica/calificaciones?${queryString(filters)}`),
+  dashboard(filtros) {
+    return obtenerRuta("dashboard", filtros);
+  },
+
+  resumen(filtros) {
+    return obtenerRuta("resumen", filtros);
+  },
+
+  tendencia(filtros) {
+    return obtenerRuta("tendencia-semanal", filtros);
+  },
+
+  categorias(filtros) {
+    return obtenerRuta("por-categoria", filtros);
+  },
+
+  rag(filtros) {
+    return obtenerRuta("rag", filtros);
+  },
+
+  calificaciones(filtros) {
+    return obtenerRuta("calificaciones", filtros);
+  },
 };
