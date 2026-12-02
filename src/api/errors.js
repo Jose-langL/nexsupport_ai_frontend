@@ -1,4 +1,3 @@
-
 const MENSAJES = {
   RED_NO_DISPONIBLE: "No hay conexión con el servidor. Revisa tu red e inténtalo de nuevo.",
   DB_NO_DISPONIBLE: "El servicio no está disponible en este momento.",
@@ -14,9 +13,9 @@ const MENSAJES = {
   ERROR_INTERNO: "Ocurrió un error inesperado. Inténtalo de nuevo.",
 };
 
-
 export function errorMessage(error) {
-  if (error && MENSAJES[error.code]) return MENSAJES[error.code];
-  if (error && error.message) return error.message;
+  if (!error) return MENSAJES.ERROR_INTERNO;
+  if (MENSAJES[error.code]) return MENSAJES[error.code];
+  if (error.message) return error.message;
   return MENSAJES.ERROR_INTERNO;
 }

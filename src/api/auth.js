@@ -1,9 +1,11 @@
 import { apiRequest } from "./client.js";
 
-
 export const authApi = {
-  login: function (correo, password) {
-    const body = JSON.stringify({ correo: correo, password: password });
-    return apiRequest("/auth/login", { method: "POST", body: body });
+  login(correo, password) {
+    const datos = JSON.stringify({ correo, password });
+    return apiRequest("/auth/login", {
+      method: "POST",
+      body: datos,
+    });
   },
 };
