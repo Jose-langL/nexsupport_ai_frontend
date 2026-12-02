@@ -1,4 +1,3 @@
-
 import { dataOf, escapePath } from "../core/dom.js";
 import { state } from "../core/state.js";
 import { navigate, redirectTarget, refreshRoute } from "../core/navigation.js";
@@ -12,57 +11,95 @@ import { formValues, setBusy, setFormError, validationError } from "../ui/forms.
 import { showToast } from "../ui/toast.js";
 import { setConnectionFrom } from "../ui/connection.js";
 import { loadingState } from "../ui/base.js";
-import { renderAssistantResult } from "../features/incidents/assistant.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const FIELD_BY_ERROR_CODE = { CATEGORIA_INEXISTENTE: "categoriaId", USUARIO_INEXISTENTE: "usuarioId" };
-
-const HANDLERS = {
-  filters: submitFilters,
-  login: submitLogin,
-  "create-incident": submitCreateIncident,
-  "change-incident-state": submitChangeState,
-  "ask-assistant": submitAssistant,
-  "rate-response": submitRating,
-  "create-article": (form, values) => submitArticle(form, values, true),
-  "update-article": (form, values) => submitArticle(form, values, false),
+const FIELD_BY_ERROR_CODE = {
+  CATEGORIA_INEXISTENTE: "categoriaId",
+  USUARIO_INEXISTENTE: "usuarioId",
 };
-
 
 export async function handleSubmit(event) {
   const form = event.target.closest("form[data-action]");
-  const handler = form && HANDLERS[form.dataset.action];
-  if (!handler) return;
-  event.preventDefault();
-  await handler(form, formValues(form));
-}
+  if (!form) return;
 
+  const action = form.dataset.action;
+  if (action === "filters") {
+    event.preventDefault();
+    submitFilters(form, formValues(form));
+    return;
+  }
+  if (action === "login") {
+    event.preventDefault();
+    await submitLogin(form, formValues(form));
+    return;
+  }
+  if (action === "create-incident") {
+    event.preventDefault();
+    await submitCreateIncident(form, formValues(form));
+    return;
+  }
+  if (action === "change-incident-state") {
+    event.preventDefault();
+    await submitChangeState(form, formValues(form));
+    return;
+  }
+  if (action === "ask-assistant") {
+    event.preventDefault();
+    await submitAssistant(form, formValues(form));
+    return;
+  }
+  if (action === "rate-response") {
+    event.preventDefault();
+    await submitRating(form, formValues(form));
+    return;
+  }
+  if (action === "create-article") {
+    event.preventDefault();
+    await submitArticle(form, formValues(form), true);
+    return;
+  }
+  if (action === "update-article") {
+    event.preventDefault();
+    await submitArticle(form, formValues(form), false);
+  }
+}
 
 function submitFilters(form, values) {
   if (values.fechaInicio && values.fechaFin && values.fechaInicio > values.fechaFin) {
-    return setFormError(form, "La fecha inicial debe ser anterior o igual a la fecha final.");
+    setFormError(form, "La fecha inicial debe ser anterior o igual a la fecha final.");
+    return;
   }
+
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(values)) {
     if (value) params.set(key, value === true ? "true" : value);
   }
-  navigate(`${form.dataset.route}${params.size ? `?${params}` : ""}`);
-}
 
+  let route = form.dataset.route;
+  if (params.size) route += `?${params}`;
+  navigate(route);
+}
 
 async function submitLogin(form, values) {
   const errorOutput = form.querySelector("[data-login-error]");
   errorOutput.textContent = "";
 
-  const correo = String(values.correo ?? "").trim();
-  if (!EMAIL_PATTERN.test(correo)) return setFormError(form, "Escribe un correo válido.", "correo");
-  if (String(values.password ?? "").length < 8) return setFormError(form, "La contraseña debe tener al menos 8 caracteres.", "password");
+  const email = String(values.correo ?? "").trim();
+  if (!EMAIL_PATTERN.test(email)) {
+    setFormError(form, "Escribe un correo válido.", "correo");
+    return;
+  }
+  if (String(values.password ?? "").length < 8) {
+    setFormError(form, "La contraseña debe tener al menos 8 caracteres.", "password");
+    return;
+  }
 
   setBusy(form, true, "Verificando…");
+
   try {
-    const body = dataOf(await authApi.login(correo.toLowerCase(), values.password));
-    saveSession({ usuario: body.usuario, token: body.token, demo: false });
+    const response = await authApi.login(email.toLowerCase(), values.password);
+    const userData = dataOf(response);
+    saveSession({ usuario: userData.usuario, token: userData.token, demo: false });
     navigate(redirectTarget(), { replace: true });
   } catch (error) {
     errorOutput.textContent = loginMessage(error);
@@ -73,7 +110,9 @@ async function submitLogin(form, values) {
 }
 
 function loginMessage(error) {
-  if (error.code === "RUTA_NO_ENCONTRADA") return "El backend aún no implementa el acceso. Puedes usar el modo de demostración.";
+  if (error.code === "RUTA_NO_ENCONTRADA") {
+    return "El backend aún no implementa el acceso. Puedes usar el modo de demostración.";
+  }
   if (error.status === 401) return "Correo o contraseña incorrectos.";
   if (error.status === 403) return "Tu cuenta no tiene acceso. Contacta a soporte.";
   return errorMessage(error);
@@ -81,21 +120,28 @@ function loginMessage(error) {
 
 async function submitCreateIncident(form, values) {
   const invalid = validationError(values);
-  if (invalid) return setFormError(form, invalid.message, invalid.name);
+  if (invalid) {
+    setFormError(form, invalid.message, invalid.name);
+    return;
+  }
 
   setBusy(form, true, "Creando…");
+
   try {
-    const body = dataOf(await incidentesApi.crear({
+    const incidentData = {
       titulo: values.titulo.trim(),
       descripcion: values.descripcion.trim(),
       categoriaId: Number(values.categoriaId),
       prioridad: values.prioridad,
       usuarioId: Number(values.usuarioId),
-    }));
-    showToast(`Incidente #${body.id} creado.`);
-    navigate(`/incidentes/${escapePath(body.id)}`);
+    };
+    const response = await incidentesApi.crear(incidentData);
+    const incident = dataOf(response);
+    showToast(`Incidente #${incident.id} creado.`);
+    navigate(`/incidentes/${escapePath(incident.id)}`);
   } catch (error) {
-    setFormError(form, errorMessage(error), FIELD_BY_ERROR_CODE[error.code] ?? null);
+    const fieldName = FIELD_BY_ERROR_CODE[error.code] || null;
+    setFormError(form, errorMessage(error), fieldName);
     setConnectionFrom(error);
   } finally {
     setBusy(form, false);
@@ -103,14 +149,20 @@ async function submitCreateIncident(form, values) {
 }
 
 async function submitChangeState(form, values) {
-  const isFinalState = ["RESUELTO", "CERRADO"].includes(values.estado);
-  const changed = values.estado !== form.dataset.currentState;
-  if (isFinalState && changed && form.dataset.hasConsultas === "true"
-    && !window.confirm("Este incidente tiene consultas al asistente. ¿Quieres cambiarlo a un estado final?")) {
-    return;
+  const finalStates = ["RESUELTO", "CERRADO"];
+  const isFinalState = finalStates.includes(values.estado);
+  const hasChanged = values.estado !== form.dataset.currentState;
+  const hasAssistantRequests = form.dataset.hasConsultas === "true";
+
+  if (isFinalState && hasChanged && hasAssistantRequests) {
+    const shouldContinue = window.confirm(
+      "Este incidente tiene consultas al asistente. ¿Quieres cambiarlo a un estado final?",
+    );
+    if (!shouldContinue) return;
   }
 
   setBusy(form, true, "Actualizando…");
+
   try {
     await incidentesApi.cambiarEstado(form.dataset.id, values.estado);
     showToast("Estado actualizado.");
@@ -123,33 +175,50 @@ async function submitChangeState(form, values) {
   }
 }
 
-
 async function submitAssistant(form, values) {
-  const descripcion = String(values.descripcion ?? "").trim();
-  if (!descripcion) return setFormError(form, "Escribe una descripción del problema.", "assistant-description");
+  const description = String(values.descripcion ?? "").trim();
+  if (!description) {
+    setFormError(form, "Escribe una descripción del problema.", "assistant-description");
+    return;
+  }
 
   setBusy(form, true, "Buscando en la base…");
   state.assistantQuestion = values.descripcion;
-  document.querySelector(".assistant-result")?.replaceChildren(loadingState("Consultando al asistente"));
+
+  const result = document.querySelector(".assistant-result");
+  if (result) result.replaceChildren(loadingState("Consultando al asistente"));
 
   try {
-    state.assistantResult = dataOf(await asistenteApi.consultar({ incidenteId: Number(form.dataset.id), descripcion }));
+    const response = await asistenteApi.consultar({
+      incidenteId: Number(form.dataset.id),
+      descripcion: description,
+    });
+    state.assistantResult = dataOf(response);
   } catch (error) {
     state.assistantResult = { error };
     setConnectionFrom(error);
   } finally {
     setBusy(form, false);
   }
+
   refreshRoute();
 }
 
 async function submitRating(form, values) {
   const score = Number(values.puntuacion);
-  if (!Number.isInteger(score) || score < 1 || score > 5) return setFormError(form, "Selecciona una calificación de 1 a 5.");
+  if (!Number.isInteger(score) || score < 1 || score > 5) {
+    setFormError(form, "Selecciona una calificación de 1 a 5.");
+    return;
+  }
 
   setBusy(form, true, "Enviando…");
+
   try {
-    await asistenteApi.calificar(form.dataset.id, { puntuacion: score, comentario: String(values.comentario ?? "").trim() || undefined });
+    const comment = String(values.comentario ?? "").trim();
+    const rating = { puntuacion: score };
+    if (comment) rating.comentario = comment;
+
+    await asistenteApi.calificar(form.dataset.id, rating);
     form.closest("dialog").close();
     showToast("Calificación guardada.");
   } catch (error) {
@@ -162,9 +231,12 @@ async function submitRating(form, values) {
 
 async function submitArticle(form, values, isCreate) {
   const invalid = validationError(values);
-  if (invalid) return setFormError(form, invalid.message, invalid.name);
+  if (invalid) {
+    setFormError(form, invalid.message, invalid.name);
+    return;
+  }
 
-  const body = {
+  const articleData = {
     titulo: values.titulo.trim(),
     problema: values.problema.trim(),
     sintomas: values.sintomas.trim(),
@@ -175,13 +247,26 @@ async function submitArticle(form, values, isCreate) {
   };
 
   setBusy(form, true, "Guardando…");
+
   try {
-    const response = dataOf(await (isCreate ? articulosApi.crear(body) : articulosApi.actualizar(form.dataset.id, body)));
-    const item = response?.data ?? response;
-    const reindexFailed = response?.reindexacion === "fallida" || response?.reindexacion?.estado === "fallida";
-    if (reindexFailed) showToast("Guardado. No se pudo indexar; reintenta más tarde.", "warning");
-    else showToast("Artículo guardado.");
-    navigate(`/conocimiento/${escapePath(item.id)}`);
+    let response;
+    if (isCreate) {
+      response = dataOf(await articulosApi.crear(articleData));
+    } else {
+      response = dataOf(await articulosApi.actualizar(form.dataset.id, articleData));
+    }
+
+    const article = response?.data ?? response;
+    const indexingFailed = response?.reindexacion === "fallida"
+      || response?.reindexacion?.estado === "fallida";
+
+    if (indexingFailed) {
+      showToast("Guardado. No se pudo indexar; reintenta más tarde.", "warning");
+    } else {
+      showToast("Artículo guardado.");
+    }
+
+    navigate(`/conocimiento/${escapePath(article.id)}`);
   } catch (error) {
     setFormError(form, errorMessage(error));
     setConnectionFrom(error);
