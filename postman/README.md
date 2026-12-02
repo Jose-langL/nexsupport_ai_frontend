@@ -1,39 +1,29 @@
-# Colección Postman · pruebas funcionales
+# Pruebas de la API
 
-Colección con las **10 pruebas funcionales** del frontend (TF-01 a TF-10) descritas
-en `docs/12-pruebas-y-calidad.md`. Todas las peticiones usan el contrato de
-`docs/06-contrato-api.md` y solo consumen `/api/*`.
+La colección reúne 10 pruebas para los endpoints que usa el frontend. Están definidas en Postman; hay que ejecutarlas con el backend y sus datos de prueba para conocer el resultado.
 
 ## Archivos
 
-| Archivo | Uso |
+| Archivo | Contenido |
 |---|---|
-| `NextSupport-API.postman_collection.json` | Colección con las peticiones y `pm.test` |
-| `NextSupport-Local.postman_environment.json` | Entorno local (`baseUrl`, IDs de seed) |
+| `NextSupport-API.postman_collection.json` | Peticiones y aserciones de las pruebas. |
+| `NextSupport-Local.postman_environment.json` | URL e IDs del entorno local. |
 
-## Cómo ejecutar
+## Ejecutarlas
 
-1. Importa ambos archivos en Postman.
-2. Selecciona el entorno **Next Support · Local**.
-3. Levanta el backend con datos de seed en `http://localhost:3000`.
-4. Ejecuta la colección con el **Collection Runner** en orden.
+1. Importa los dos archivos en Postman.
+2. Selecciona **Next Support · Local**.
+3. Levanta el backend en `http://localhost:3000` y carga los datos de prueba.
+4. Ejecuta la colección en orden.
 
-`baseUrl` por defecto: `http://localhost:3000/api`.
+La variable `baseUrl` apunta a `http://localhost:3000/api`. Si cambian los IDs de los datos de prueba, actualízalos en el entorno.
 
-## Pruebas incluidas
+## Qué cubre la colección
 
-| ID | Prueba | Verifica |
-|---|---|---|
-| TF-01 | Consulta de conectividad | `RESPONDIDA` con fuentes y `respuestaId` |
-| TF-02 | Error de aplicación | Fuentes con `titulo` y `similitud` entre 0 y 1 |
-| TF-03 | Consulta sin cobertura | `SIN_RESULTADOS`, sin fuentes ni `respuestaId` |
-| TF-04 | Filtro por categoría | Todos los incidentes son de la categoría filtrada |
-| TF-05 | Tendencia semanal | Arreglo con `semana` y `total` numérico |
-| TF-06 | Desactivar artículo | `elegibleRag` pasa a `false` |
-| TF-07 | Descripción vacía | `400 VALIDACION_FALLIDA` |
-| TF-08 | Error controlado | Sobre `error` estandarizado (`INCIDENTE_NO_ENCONTRADO`) |
-| TF-09 | Historial de asistencias | Consultas con trazabilidad completa |
-| TF-10 | Calificación | Persiste la puntuación y aparece en el historial |
+- Consultas al asistente con fuentes y sin resultados.
+- Filtros de incidentes y datos de analítica.
+- Activación de artículos y elegibilidad para RAG.
+- Errores de validación y de incidente inexistente.
+- Historial de consultas y calificaciones.
 
-> `TF-06b` es un request de limpieza que reactiva el artículo usado por TF-06.
-> `TF-10` requiere que `TF-01` se haya ejecutado para obtener un `respuestaId` válido.
+La lista de casos y sus dependencias está en [Pruebas del frontend](../docs/16-documento-pruebas-y-cierre.md). El formato esperado de cada endpoint está en el [contrato de API](../docs/06-contrato-api.md).
