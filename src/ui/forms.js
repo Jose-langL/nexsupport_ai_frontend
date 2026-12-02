@@ -1,37 +1,79 @@
-
 import { h } from "../core/dom.js";
 
-
 export function field(label, name, options = {}) {
-  const id = options.id ?? name;
-  const describedBy = [options.hint ? `${id}-hint` : null, `${id}-error`].filter(Boolean).join(" ");
+  const id = options.id || name;
+  let describedBy = `${id}-error`;
+  if (options.hint) describedBy = `${id}-hint ${describedBy}`;
 
   let control;
+
   if (options.select) {
-    control = h("select", { id, name, required: options.required, "aria-describedby": describedBy }, [
-      h("option", { value: "", selected: !options.value, text: options.placeholder ?? "Selecciona…" }),
-      ...options.select.map((item) => h("option", { value: item.value, selected: String(item.value) === String(options.value), text: item.label })),
-    ]);
+    const placeholder = options.placeholder || "Selecciona…";
+    const choices = [h("option", {
+      value: "",
+      selected: !options.value,
+      text: placeholder,
+    })];
+
+    for (const item of options.select) {
+      choices.push(h("option", {
+        value: item.value,
+        selected: String(item.value) === String(options.value),
+        text: item.label,
+      }));
+    }
+
+    control = h("select", {
+      id,
+      name,
+      required: options.required,
+      "aria-describedby": describedBy,
+    }, choices);
   } else if (options.textarea) {
     control = h("textarea", {
-      id, name, rows: options.rows ?? 4, required: options.required, maxlength: options.maxlength,
-      placeholder: options.placeholder, "aria-describedby": describedBy,
+      id,
+      name,
+      rows: options.rows ?? 4,
+      required: options.required,
+      maxlength: options.maxlength,
+      placeholder: options.placeholder,
+      "aria-describedby": describedBy,
     }, options.value ?? "");
   } else {
     control = h("input", {
-      id, name, type: options.type ?? "text", required: options.required, minlength: options.minlength,
-      maxlength: options.maxlength, value: options.value, placeholder: options.placeholder, "aria-describedby": describedBy,
+      id,
+      name,
+      type: options.type ?? "text",
+      required: options.required,
+      minlength: options.minlength,
+      maxlength: options.maxlength,
+      value: options.value,
+      placeholder: options.placeholder,
+      "aria-describedby": describedBy,
     });
   }
 
-  return h("div", { class: "field" }, [
+  const elementos = [
     h("label", { for: id, text: label }),
     control,
-    options.hint ? h("small", { id: `${id}-hint`, class: "field-hint", text: options.hint }) : null,
-    h("p", { class: "field-error", id: `${id}-error`, "aria-live": "polite" }),
-  ]);
-}
+  ];
 
+  if (options.hint) {
+    elementos.push(h("small", {
+      id: `${id}-hint`,
+      class: "field-hint",
+      text: options.hint,
+    }));
+  }
+
+  elementos.push(h("p", {
+    class: "field-error",
+    id: `${id}-error`,
+    "aria-live": "polite",
+  }));
+
+  return h("div", { class: "field" }, elementos);
+}
 
 export function switchField(label, name, checked) {
   return h("label", { class: "switch-field" }, [
@@ -41,22 +83,23 @@ export function switchField(label, name, checked) {
   ]);
 }
 
-
 export function setFormError(form, message, fieldName = null) {
   if (fieldName) {
     const input = form.elements.namedItem(fieldName);
+
     if (input) {
       input.setAttribute("aria-invalid", "true");
       input.focus();
+
       const error = form.querySelector(`#${input.id}-error`);
       if (error) error.textContent = message;
       return;
     }
   }
+
   const output = form.querySelector(".form-error");
   if (output) output.textContent = message;
 }
-
 
 export function validationError(values) {
   const rules = {
@@ -67,38 +110,55 @@ export function validationError(values) {
     causa: [1, 5000, "Escribe la causa."],
     solucion: [1, 5000, "Escribe la solución."],
   };
-  for (const [name, [min, max, message]] of Object.entries(rules)) {
-    if (name in values && (String(values[name]).trim().length < min || String(values[name]).length > max)) {
+
+  for (const name of Object.keys(rules)) {
+    if (!(name in values)) continue;
+
+    const [minimum, maximum, message] = rules[name];
+    const value = String(values[name]);
+    if (value.trim().length < minimum || value.length > maximum) {
       return { name, message };
     }
   }
-  for (const name of ["categoriaId", "usuarioId", "prioridad"]) {
-    if (name in values && !values[name]) return { name, message: "Completa este campo." };
+
+  const requiredFields = ["categoriaId", "usuarioId", "prioridad"];
+  for (const name of requiredFields) {
+    if (name in values && !values[name]) {
+      return { name, message: "Completa este campo." };
+    }
   }
+
   return null;
 }
-
 
 export function setBusy(form, busy, label = "Guardando…") {
   const submit = form.querySelector('[type="submit"]');
   if (!submit) return;
+
   if (busy) {
     submit.dataset.originalText = submit.textContent;
     submit.textContent = label;
     submit.disabled = true;
     submit.setAttribute("aria-busy", "true");
-  } else {
-    submit.textContent = submit.dataset.originalText ?? submit.textContent;
-    submit.disabled = false;
-    submit.removeAttribute("aria-busy");
+    return;
   }
+
+  submit.textContent = submit.dataset.originalText ?? submit.textContent;
+  submit.disabled = false;
+  submit.removeAttribute("aria-busy");
 }
 
-
 export function formValues(form) {
-  const values = Object.fromEntries(new FormData(form));
-  for (const check of form.querySelectorAll('input[type="checkbox"]')) {
-    values[check.name] = check.checked ? (check.value || true) : false;
+  const valores = Object.fromEntries(new FormData(form));
+  const casillas = form.querySelectorAll('input[type="checkbox"]');
+
+  for (const casilla of casillas) {
+    if (casilla.checked) {
+      valores[casilla.name] = casilla.value || true;
+    } else {
+      valores[casilla.name] = false;
+    }
   }
-  return values;
+
+  return valores;
 }
