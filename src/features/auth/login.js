@@ -1,5 +1,6 @@
 import { app, h } from "../../core/dom.js";
 import { themeButton } from "../../core/theme.js";
+import { button } from "../../ui/base.js";
 
 const ICON_USER = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8a7 7 0 0 1 14 0";
 const ICON_LOCK = "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z";
