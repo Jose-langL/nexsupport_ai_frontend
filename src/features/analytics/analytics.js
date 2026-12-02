@@ -1,4 +1,3 @@
-
 import { h, dataOf, fmtNumber, listOf, text } from "../../core/dom.js";
 import { analiticaApi } from "../../api/analitica.js";
 import { badge, card, emptyState, errorState, loadingState, pageHeader } from "../../ui/base.js";
@@ -10,33 +9,40 @@ const DESCRIPTION = "Indicadores por periodo, categoría y uso del asistente.";
 
 export async function renderAnalytics(main) {
   const filters = getFilters(FILTER_KEYS);
-  main.replaceChildren(analyticsPage([loadingState()]));
+  main.replaceChildren(createAnalyticsPage([loadingState()]));
 
   try {
-    const [summaryBody, trendBody, categoryBody, ragBody, ratingBody] = await Promise.all([
+    const responses = await Promise.all([
       analiticaApi.resumen(filters),
       analiticaApi.tendencia(filters),
       analiticaApi.categorias(filters),
       analiticaApi.rag(filters),
       analiticaApi.calificaciones(filters),
     ]);
-    const summary = dataOf(summaryBody) ?? {};
-    const ratings = dataOf(ratingBody) ?? {};
 
-    main.replaceChildren(analyticsPage([
-      summaryCard(summary),
-      trendCard(listOf(trendBody)),
-      categoryCard(listOf(categoryBody)),
-      ragCard(listOf(ragBody)),
-      ratingsCard(ratings),
+    const summary = dataOf(responses[0]) || {};
+    const trend = listOf(responses[1]);
+    const categories = listOf(responses[2]);
+    const rag = listOf(responses[3]);
+    const ratings = dataOf(responses[4]) || {};
+
+    main.replaceChildren(createAnalyticsPage([
+      createSummaryCard(summary),
+      createTrendCard(trend),
+      createCategoryCard(categories),
+      createRagCard(rag),
+      createRatingsCard(ratings),
     ]));
   } catch (error) {
-    main.replaceChildren(analyticsPage([errorState(error, () => renderAnalytics(main))]));
+    const retry = function () {
+      renderAnalytics(main);
+    };
+    main.replaceChildren(createAnalyticsPage([errorState(error, retry)]));
     setConnectionFrom(error);
   }
 }
 
-function analyticsPage(sections) {
+function createAnalyticsPage(sections) {
   return h("div", { class: "page" }, [
     pageHeader("Analítica", DESCRIPTION),
     filterForm(FILTER_KEYS),
@@ -44,7 +50,7 @@ function analyticsPage(sections) {
   ]);
 }
 
-function summaryCard(summary) {
+function createSummaryCard(summary) {
   const items = [
     ["Total", summary.total],
     ["Abiertos", summary.abiertos],
@@ -54,47 +60,96 @@ function summaryCard(summary) {
     ["Resolución", summary.porcentajeResolucion === undefined ? null : `${summary.porcentajeResolucion} %`],
     ["Promedio", summary.promedioHoras === undefined ? null : `${summary.promedioHoras} h`],
   ];
-  return card("Resumen", h("div", { class: "kpi-grid kpi-grid--compact" }, items.map(([label, value]) => h("article", { class: "kpi-card" }, [
-    h("span", { class: "kpi-label", text: label }),
-    h("strong", { class: "kpi-value", text: value === null || value === undefined ? "Sin datos" : String(value) }),
-  ]))));
+  const cards = [];
+
+  for (const [label, value] of items) {
+    let shownValue = "Sin datos";
+    if (value !== null && value !== undefined) shownValue = String(value);
+
+    cards.push(h("article", { class: "kpi-card" }, [
+      h("span", { class: "kpi-label", text: label }),
+      h("strong", { class: "kpi-value", text: shownValue }),
+    ]));
+  }
+
+  return card("Resumen", h("div", { class: "kpi-grid kpi-grid--compact" }, cards));
 }
 
-function trendCard(trend) {
-  if (!trend.length) return card("Tendencia semanal", emptyState("Sin datos de tendencia", "No hay semanas para el periodo seleccionado."));
-  return card("Tendencia semanal", dataTable("Tendencia semanal", ["Semana", "Incidentes"], trend.map((item) => h("tr", {}, [
-    h("td", { text: text(item.semana) }),
-    h("td", { text: fmtNumber(item.total) }),
-  ]))));
+function createTrendCard(trend) {
+  if (!trend.length) {
+    return card("Tendencia semanal", emptyState("Sin datos de tendencia", "No hay semanas para el periodo seleccionado."));
+  }
+
+  const rows = [];
+  for (const item of trend) {
+    rows.push(h("tr", {}, [
+      h("td", { text: text(item.semana) }),
+      h("td", { text: fmtNumber(item.total) }),
+    ]));
+  }
+
+  return card("Tendencia semanal", dataTable("Tendencia semanal", ["Semana", "Incidentes"], rows));
 }
 
-function categoryCard(categories) {
-  if (!categories.length) return card("Por categoría", emptyState("Sin datos por categoría", "No hay categorías para mostrar."));
-  return card("Por categoría", dataTable("Incidentes por categoría", ["Categoría", "Total", "Porcentaje"], categories.map((item) => h("tr", {}, [
-    h("td", { text: text(item.categoria) }),
-    h("td", { text: fmtNumber(item.total) }),
-    h("td", { text: item.porcentaje === undefined ? "Sin datos" : `${fmtNumber(item.porcentaje)} %` }),
-  ]))));
+function createCategoryCard(categories) {
+  if (!categories.length) {
+    return card("Por categoría", emptyState("Sin datos por categoría", "No hay categorías para mostrar."));
+  }
+
+  const rows = [];
+  for (const item of categories) {
+    let percent = "Sin datos";
+    if (item.porcentaje !== undefined) percent = `${fmtNumber(item.porcentaje)} %`;
+
+    rows.push(h("tr", {}, [
+      h("td", { text: text(item.categoria) }),
+      h("td", { text: fmtNumber(item.total) }),
+      h("td", { text: percent }),
+    ]));
+  }
+
+  return card("Por categoría", dataTable("Incidentes por categoría", ["Categoría", "Total", "Porcentaje"], rows));
 }
 
-function ragCard(rag) {
-  if (!rag.length) return card("Asistente RAG", emptyState("Sin consultas RAG", "No hay consultas para este periodo."));
-  return card("Asistente RAG", dataTable("Estados de consultas RAG", ["Estado", "Total", "Porcentaje"], rag.map((item) => h("tr", {}, [
-    h("td", {}, badge(item.estado)),
-    h("td", { text: fmtNumber(item.total) }),
-    h("td", { text: item.porcentaje === undefined ? "Sin datos" : `${fmtNumber(item.porcentaje)} %` }),
-  ]))));
+function createRagCard(results) {
+  if (!results.length) {
+    return card("Asistente RAG", emptyState("Sin consultas RAG", "No hay consultas para este periodo."));
+  }
+
+  const rows = [];
+  for (const item of results) {
+    let percent = "Sin datos";
+    if (item.porcentaje !== undefined) percent = `${fmtNumber(item.porcentaje)} %`;
+
+    rows.push(h("tr", {}, [
+      h("td", {}, badge(item.estado)),
+      h("td", { text: fmtNumber(item.total) }),
+      h("td", { text: percent }),
+    ]));
+  }
+
+  return card("Asistente RAG", dataTable("Estados de consultas RAG", ["Estado", "Total", "Porcentaje"], rows));
 }
 
-function ratingsCard(ratings) {
-  const histogram = ratings.histograma ?? [];
-  if (!histogram.length) return card("Calificaciones", emptyState("Sin calificaciones", "No hay evaluaciones para mostrar."));
-  const average = ratings.promedio === undefined ? "Sin datos" : fmtNumber(ratings.promedio);
-  return card("Calificaciones", h("div", {}, [
-    h("p", { class: "rating-summary", text: `Promedio: ${average} · Total: ${fmtNumber(ratings.total)}` }),
-    dataTable("Histograma de calificaciones", ["Puntuación", "Total"], histogram.map((item) => h("tr", {}, [
+function createRatingsCard(ratings) {
+  const histogram = ratings.histograma || [];
+  if (!histogram.length) {
+    return card("Calificaciones", emptyState("Sin calificaciones", "No hay evaluaciones para mostrar."));
+  }
+
+  let average = "Sin datos";
+  if (ratings.promedio !== undefined) average = fmtNumber(ratings.promedio);
+
+  const rows = [];
+  for (const item of histogram) {
+    rows.push(h("tr", {}, [
       h("td", { text: `${item.puntuacion} de 5` }),
       h("td", { text: fmtNumber(item.total) }),
-    ]))),
+    ]));
+  }
+
+  return card("Calificaciones", h("div", {}, [
+    h("p", { class: "rating-summary", text: `Promedio: ${average} · Total: ${fmtNumber(ratings.total)}` }),
+    dataTable("Histograma de calificaciones", ["Puntuación", "Total"], rows),
   ]));
 }
