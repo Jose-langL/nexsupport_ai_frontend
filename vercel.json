@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://nexsupport-ai-backend.vercel.app/api/:path*"
+      "destination": "https://nexsupport-ai-backend-59bp.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
