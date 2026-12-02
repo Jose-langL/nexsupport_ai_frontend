@@ -1,4 +1,3 @@
-
 import { navigate } from "../core/navigation.js";
 import { saveSession } from "../core/session.js";
 import { setConnection } from "../ui/connection.js";
@@ -19,34 +18,36 @@ export function registerEventHandlers() {
   window.addEventListener("offline", () => setConnection(false));
 }
 
-
 function handleLinkClick(event) {
   const anchor = event.target.closest("a[data-link]");
-  const isModifiedClick = event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0;
-  if (!anchor || anchor.origin !== location.origin || isModifiedClick) return;
+  const modifiedClick = event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0;
+
+  if (!anchor || anchor.origin !== location.origin || modifiedClick) return;
 
   event.preventDefault();
   navigate(anchor.pathname + anchor.search + anchor.hash);
   closeMobileMenu(false);
 }
 
-
 function clearFieldErrors(event) {
   const input = event.target;
   if (!input.matches("input, textarea, select")) return;
 
   input.removeAttribute("aria-invalid");
-  if (input.id) {
-    const error = document.getElementById(`${input.id}-error`);
-    if (error) error.textContent = "";
-  }
-  const formError = input.closest("form")?.querySelector(".form-error");
-  if (formError) formError.textContent = "";
-}
 
+  if (input.id) {
+    const message = document.getElementById(`${input.id}-error`);
+    if (message) message.textContent = "";
+  }
+
+  const form = input.closest("form");
+  const formMessage = form ? form.querySelector(".form-error") : null;
+  if (formMessage) formMessage.textContent = "";
+}
 
 function handleSessionExpired() {
   saveSession(null);
-  navigate(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`, { replace: true });
+  const returnPath = location.pathname + location.search;
+  navigate(`/login?redirect=${encodeURIComponent(returnPath)}`, { replace: true });
   showToast("Sesión expirada. Inicia sesión de nuevo.", "warning");
 }
