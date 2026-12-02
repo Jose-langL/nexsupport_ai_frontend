@@ -303,7 +303,6 @@ Devuelve `{ resumen, porCategoria, tendenciaSemanal, efectividadRag, calificacio
 ## 4. DTOs que usa el frontend
 
 ```ts
-// Solo como documentación; el código es JS.
 type EstadoIncidente = "ABIERTO" | "EN_PROGRESO" | "RESUELTO" | "CERRADO";
 type Prioridad = "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
 type EstadoConsulta = "PENDIENTE" | "RESPONDIDA" | "SIN_RESULTADOS" | "ERROR";
