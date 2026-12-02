@@ -261,7 +261,8 @@ async function renderDashboard(main) {
     const result = dataOf(await analiticaApi.dashboard(filters));
     const summary = result?.resumen ?? {};
     const page = h("div", { class: "page" }, [pageHeader("Dashboard", "Estado de incidentes y efectividad del asistente.", [button("Actualizar", "refresh-page", "secondary")]), filterForm(["fechaInicio", "fechaFin", "categoriaId", "prioridad"])]);
-    if (!result || !summary.total && !(result?.tendenciaSemanal?.length || result?.porCategoria?.length)) page.append(emptyState("No hay datos en el rango seleccionado", "Ajusta las fechas o limpia los filtros.", link("Limpiar filtros", "/dashboard", "button button--secondary")));
+    const activeFilters = Object.values(filters).some(Boolean);
+    if (!result || !summary.total && !(result?.tendenciaSemanal?.length || result?.porCategoria?.length)) page.append(emptyState(activeFilters ? "No hay datos con estos filtros" : "Aún no hay datos para mostrar", activeFilters ? "Ajusta el rango de fechas o limpia los filtros." : "Cuando existan incidentes aparecerán aquí sus indicadores.", activeFilters ? link("Limpiar filtros", "/dashboard", "button button--secondary") : null));
     else {
       const kpis = [
         ["Total incidentes", summary.total, "incidentes"], ["Abiertos", summary.abiertos, "incidentes"],
