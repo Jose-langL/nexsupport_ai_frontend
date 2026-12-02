@@ -84,7 +84,7 @@ function createLoginForm() {
   return h("form", { class: "auth-form", "data-action": "login", novalidate: true }, [
     h("h2", { class: "auth-title", text: "Qué bueno tenerte de vuelta" }),
     h("p", { class: "auth-subtitle", text: "Inicia sesión para continuar con tu trabajo." }),
-    inputField("correo", "email", "Correo electrónico", ICON_MAIL, "email", "username"),
+    inputField("correo", "email", "Correo electrónico", ICON_MAIL, "username"),
     h("p", { class: "field-error", id: "correo-error", "aria-live": "polite" }),
     passwordField("password", "Contraseña", "current-password"),
     h("p", { class: "field-error", id: "password-error", "aria-live": "polite" }),
@@ -97,9 +97,9 @@ function createRegisterForm() {
   return h("form", { class: "auth-form", "data-action": "register", novalidate: true }, [
     h("h2", { class: "auth-title", text: "Crea tu usuario" }),
     h("p", { class: "auth-subtitle", text: "Completa tus datos para empezar a usar la plataforma." }),
-    inputField("register-name", "text", "Nombre completo", ICON_USER, "name", "name"),
+    inputField("register-name", "text", "Nombre completo", ICON_USER, "name"),
     h("p", { class: "field-error", id: "register-name-error", "aria-live": "polite" }),
-    inputField("register-email", "email", "Correo electrónico", ICON_MAIL, "email", "email"),
+    inputField("register-email", "email", "Correo electrónico", ICON_MAIL, "email"),
     h("p", { class: "field-error", id: "register-email-error", "aria-live": "polite" }),
     passwordField("register-password", "Contraseña", "new-password"),
     h("p", { class: "field-error", id: "register-password-error", "aria-live": "polite" }),
@@ -121,7 +121,8 @@ function createRegisterForm() {
   ]);
 }
 
-function inputField(name, type, label, icon, autocomplete, id = name) {
+function inputField(name, type, label, icon, autocomplete) {
+  const id = name;
   return h("div", { class: "auth-field" }, [
     h("label", { for: id, text: label }),
     h("div", { class: "auth-input" }, [
