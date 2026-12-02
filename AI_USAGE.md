@@ -1,29 +1,17 @@
-# Uso de IA en la implementación
+# Notas sobre el uso de IA
 
-## 1. Alcance asistido
+Usé herramientas de IA como apoyo para armar pantallas, ordenar algunos módulos y preparar documentación. El código y los textos del repositorio se revisaron antes de integrarlos.
 
-- Se generó y revisó la estructura inicial de la interfaz, los componentes DOM,
-  los estilos y el flujo de navegación.
-- La implementación se contrastó con la documentación funcional y con el contrato
-  `../nexsupport_ai_backend/docs/api-contract.md`.
-- Se prepararon la limpieza del repositorio (`.gitignore`, artefactos de Vite), la
-  colección Postman y la documentación de pruebas y cierre.
+## Decisiones que se mantienen
 
-## 2. Límites respetados
+- El frontend solo se comunica con el backend por rutas `/api/*`.
+- Las llamadas HTTP están en `src/api/`. Las pantallas no llaman a `fetch` directamente.
+- Los datos de usuario se muestran como texto en el DOM; no se usa `innerHTML` para pintarlos.
+- La sesión demo y los catálogos temporales están señalados en la interfaz. No reemplazan funciones que el backend todavía no ofrece.
+- No se guardan claves ni credenciales en el código.
 
-- La autenticación y los catálogos siguen marcados como bloqueos del backend: los
-  flujos demo están identificados y las pantallas de administración no simulan
-  escrituras sobre endpoints inexistentes.
-- El renderizado de datos usa nodos DOM y `textContent`; las peticiones HTTP se
-  centralizan en `src/api/client.js` y solo usan `/api/*`.
-- No se incluyeron claves, credenciales ni datos reales de usuarios en el código.
-- Ninguna URL ni clave de n8n, Qdrant o Gemini llega al navegador.
+## Pendientes del backend
 
-## 3. Revisión humana
+El login real y los endpoints para administrar categorías, usuarios y áreas no están disponibles. Por eso el login demo solo sirve para navegar la aplicación y las pantallas de administración no guardan cambios.
 
-- Cada tarea se entrega en una rama con el nombre de la tarea de Jira y se somete
-  a revisión antes de fusionarse en `main`.
-- Los criterios de aceptación y la definición de terminado viven en
-  `docs/15-tablero-tareas.md` y `docs/16-documento-pruebas-y-cierre.md`.
-- La ejecución de las pruebas que dependen del backend requiere su entorno real;
-  el resultado no se inventa y se registra como pendiente cuando no está disponible.
+La colección de Postman contiene pruebas definidas para la API. Para saber si pasan, hay que ejecutarlas con el backend levantado y con sus datos de prueba.

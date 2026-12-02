@@ -1,9 +1,8 @@
-# 06 · Contrato de API consumido
+# API que usa el frontend
 
-> **Base URL desarrollo:** `http://localhost:3000/api`
-> **Base URL producción:** `/api` (mismo origen, proxy Nginx)
-> **Fuente de verdad:** `../nexsupport_ai_backend/docs/api-contract.md`.
-> Si este documento y el backend difieren, **manda el backend** y se corrige aquí.
+En desarrollo, Vite reenvía las peticiones de `/api` a `http://localhost:3000/api`. En producción, la app espera que el servidor publique el backend bajo `/api` en el mismo dominio.
+
+Este documento sirve para consultar las rutas que usa la interfaz. El contrato completo del backend está en `../nexsupport_ai_backend/docs/api-contract.md`; si cambia una respuesta, hay que revisar ambos lados.
 
 ---
 
@@ -20,7 +19,7 @@
 | Listas | `{ "data": [...], "paginacion": { page, limit, total, totalPaginas } }` |
 | Error | `{ "error": { "code", "message", "details"? } }` |
 | Paginación | `page >= 1`, `limit` 1–100, defaults 1 y 20 |
-| Auth | **No implementada** en el backend actual |
+| Autenticación | El backend todavía no ofrece login para usuarios. |
 
 ---
 
@@ -276,18 +275,21 @@ Devuelve `{ resumen, porCategoria, tendenciaSemanal, efectividadRag, calificacio
 
 | HTTP | code | Tratamiento frontend |
 |---|---|---|
-| 400 | `VALIDACION_FALLIDA` | inline por campo |
-| 400 | `DESCRIPCION_VACIA` | inline asistente |
-| 400 | `CATEGORIA_INEXISTENTE` | inline formulario |
-| 400 | `USUARIO_INEXISTENTE` | inline formulario |
-| 400 | `JSON_INVALIDO` | toast |
-| 404 | `RUTA_NO_ENCONTRADA` | pantalla 404 |
+| 400 | `VALIDACION_FALLIDA` | mostrar el error junto al campo o formulario |
+| 400 | `DESCRIPCION_VACIA` | mostrar el error en el asistente |
+| 400 | `CATEGORIA_INEXISTENTE` | mostrar el error en el formulario de incidente |
+| 400 | `USUARIO_INEXISTENTE` | mostrar el error en el formulario correspondiente |
+| 400 | `AREA_INEXISTENTE` | mostrar el error del formulario de administración |
+| 400 | `JSON_INVALIDO` | mostrar un mensaje general |
+| 401 | `TOKEN_INTERNO_INVALIDO` | respuesta para rutas internas del backend; el frontend no las consume |
+| 404 | `RUTA_NO_ENCONTRADA` | mostrar la página 404 |
 | 404 | `INCIDENTE_NO_ENCONTRADO` | estado en página |
 | 404 | `ARTICULO_NO_ENCONTRADO` | estado en página |
 | 404 | `RESPUESTA_NO_ENCONTRADA` | toast/modal |
 | 409 | `REGISTRO_DUPLICADO` | toast + recargar |
 | 409 | `REFERENCIA_INVALIDA` | inline |
-| 413 | `CUERPO_DEMASIADO_GRANDE` | inline |
+| 413 | `CUERPO_DEMASIADO_GRANDE` | mostrar un mensaje general |
+| 429 | `DEMASIADAS_PETICIONES` | avisar que se alcanzó el límite de peticiones |
 | 502 | `N8N_RESPUESTA_INVALIDA` | panel asistente |
 | 502 | `ASISTENTE_NO_DISPONIBLE` | panel asistente |
 | 502 | `ASISTENTE_ERROR` | panel asistente |
@@ -344,9 +346,9 @@ interface RespuestaHistorial {
 
 ---
 
-## 5. Endpoints propuestos (aún no existen)
+## 5. Funciones que siguen pendientes
 
-> Se documentan para que el frontend avance y para pedirlos al backend. **No se usan sin confirmación.**
+El frontend no puede completar estas acciones hasta que el backend tenga las rutas correspondientes:
 
 | Método | Ruta | Uso | Prioridad |
 |---|---|---|---|
@@ -360,16 +362,12 @@ interface RespuestaHistorial {
 | GET | `/api/areas` | Perfil y admin | Media |
 | GET | `/api/incidentes/:id/similares` | Pestaña opcional | Baja |
 
-Contratos sugeridos completos en `13-bloqueos-backend.md`.
-
----
-
-## 6. Reglas de consumo
+## 6. Cómo consume la API el frontend
 
 1. **Nunca** construir URLs a n8n/Qdrant/Gemini.
-2. Toda petición pasa por `api/client.js` con timeout (30 s; asistente 45 s).
-3. `page` y `limit` siempre presentes en listados.
-4. `fechaFin` se envía como `YYYY-MM-DD`; el backend la hace inclusiva.
-5. No enviar `usuarioId` desde el formulario cuando exista auth; se toma del token.
-6. No cachear respuestas del asistente: cada consulta es una fila nueva.
-7. No reintentar `POST` no idempotentes (incidente, consulta, calificación) sin confirmación.
+2. Las peticiones pasan por `src/api/client.js`. El timeout normal es de 30 segundos, de 45 para el asistente y de 60 para reindexar artículos.
+3. Los listados usan `page` y `limit`; por defecto son `1` y `20`.
+4. `fechaFin` se envía como `YYYY-MM-DD` y el backend incluye ese día completo.
+5. El formulario de incidentes envía `usuarioId` porque el login real aún no está implementado.
+6. Cada consulta al asistente se registra como una consulta nueva; el frontend no reutiliza la respuesta anterior.
+7. Si una petición `POST` falla, no se reenvía automáticamente: podría crear otro incidente, consulta o calificación.

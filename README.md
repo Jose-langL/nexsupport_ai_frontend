@@ -1,17 +1,15 @@
 # Next Support · Frontend
 
-Interfaz web de **Next Support**, una aplicación de gestión de incidentes de soporte técnico con un asistente que sugiere soluciones a partir de una base de conocimiento.
+Frontend del sistema Next Support. Desde aquí se registran incidentes, se consulta la base de conocimiento y se usa el asistente para buscar soluciones. También incluye un dashboard y una sección de analítica.
 
-Está hecha con **JavaScript (ESM) y Vite**, sin frameworks: el HTML se construye con funciones propias para que sea fácil de entender.
-
----
+La app está hecha con JavaScript, HTML y CSS usando Vite. No usa un framework de interfaz.
 
 ## Requisitos
 
-- **Node.js 18 o superior** (incluye `npm`).
-- Un backend de Next Support corriendo (por defecto en `http://localhost:3000`).
+- Node.js 18 o superior.
+- El backend de Next Support, si se quieren probar las llamadas a la API.
 
-## Instalación y arranque
+## Instalar y ejecutar
 
 ```bash
 npm install
@@ -19,133 +17,52 @@ cp .env.example .env
 npm run dev
 ```
 
-Abre la URL que muestra Vite (normalmente `http://localhost:5173`).
+Vite muestra en la terminal la dirección local. Por defecto es `http://localhost:5173`.
 
-### Scripts disponibles
+En `.env` se configura `VITE_API_URL`. En desarrollo, Vite usa ese valor para reenviar las peticiones de `/api` al backend. El valor inicial es `http://localhost:3000/api`.
 
-| Comando            | Qué hace                                             |
-|--------------------|------------------------------------------------------|
-| `npm run dev`      | Servidor de desarrollo con recarga automática.      |
-| `npm run build`    | Genera la versión de producción en `dist/`.          |
-| `npm run preview`  | Sirve localmente la versión generada por `build`.    |
+## Comandos
 
-### Variables de entorno
+| Comando | Para qué sirve |
+|---|---|
+| `npm run dev` | Inicia Vite en modo desarrollo. |
+| `npm run build` | Genera la versión de producción en `dist/`. |
+| `npm run preview` | Sirve localmente esa versión. |
 
-Se definen en `.env` (ver `.env.example`):
+## Carpetas principales
 
-| Variable        | Ejemplo                       | Uso                                                          |
-|-----------------|-------------------------------|--------------------------------------------------------------|
-| `VITE_API_URL`  | `http://localhost:3000/api`   | Dónde está el backend. En desarrollo, Vite lo reenvía sin problemas de CORS. |
-
-En producción, si la app y la API se sirven desde el mismo dominio, usa `VITE_API_URL=/api`.
-
----
-
-## Estructura del proyecto
-
-```
-nexsupport_ai_frontend/
-├── index.html              # Página base: solo carga src/main.js
-├── vite.config.js          # Configuración de Vite (proxy hacia el backend)
-├── src/
-│   ├── main.js             # Punto de entrada: inicia la app
-│   ├── router.js           # Decide qué pantalla mostrar según la URL
-│   ├── styles.css          # Estilos globales (tema claro y oscuro)
-│   │
-│   ├── core/               # Piezas básicas, sin dependencias visuales
-│   │   ├── dom.js         # Función h() para crear HTML y helpers de formato
-│   │   ├── state.js       # Estado compartido en memoria
-│   │   ├── session.js     # Guardar, leer y cerrar la sesión
-│   │   ├── navigation.js  # navigate() y refreshRoute()
-│   │   ├── theme.js       # Tema claro/oscuro
-│   │   └── catalogs.js    # Listas de estados, prioridades y catálogos temporales
-│   │
-│   ├── api/                # Comunicación con el backend (un archivo por recurso)
-│   │   ├── client.js      # apiRequest(): único punto de salida a la red
-│   │   ├── errors.js      # Traduce códigos de error a mensajes
-│   │   ├── auth.js
-│   │   ├── incidentes.js
-│   │   ├── articulos.js
-│   │   ├── asistente.js
-│   │   └── analitica.js
-│   │
-│   ├── ui/                 # Componentes reutilizables
-│   │   ├── base.js        # Botones, badges, tarjetas, estados (vacío, carga, error)
-│   │   ├── forms.js       # Campos, validación y estado de envío
-│   │   ├── data.js        # Tablas, paginación, barras y filtros
-│   │   ├── collection.js  # Plantilla para pantallas de listado
-│   │   ├── shell.js       # Estructura fija: barra superior, menú lateral
-│   │   ├── rating-dialog.js
-│   │   ├── toast.js       # Notificaciones
-│   │   └── connection.js  # Aviso de "sin conexión"
-│   │
-│   ├── features/           # Una carpeta por área funcional (pantallas)
-│   │   ├── auth/          # Inicio de sesión
-│   │   ├── dashboard/     # Dashboard general
-│   │   ├── incidents/     # Listado, alta, detalle, asistente e historial
-│   │   ├── knowledge/     # Base de conocimiento: listado, alta/edición y detalle
-│   │   ├── analytics/     # Analítica
-│   │   ├── admin/         # Administración de catálogos
-│   │   ├── profile/       # Perfil
-│   │   └── errors.js      # Pantallas 403 y 404
-│   │
-│   └── handlers/           # Eventos globales
-│       ├── index.js       # Registra todos los listeners
-│       ├── submit.js      # Envío de formularios
-│       ├── actions.js     # Clics en botones con data-action
-│       └── keyboard.js    # Teclado (menú móvil, estrellas)
-│
-└── docs/
-    └── 06-contrato-api.md  # Endpoints que consume el frontend
+```text
+src/
+├── api/        llamadas al backend y manejo de respuestas
+├── core/       sesión, navegación, estado y helpers del DOM
+├── features/   pantallas de incidentes, conocimiento, analítica y perfil
+├── handlers/  eventos de formularios, botones y teclado
+├── ui/         elementos compartidos, formularios y tablas
+├── router.js  rutas y permisos de las pantallas
+└── main.js    inicio de la aplicación
 ```
 
-### Cómo fluye una acción
+Las pantallas llaman a los módulos de `api/`; estos usan `api/client.js` para las peticiones. Las peticiones del frontend pasan por `/api`.
 
-1. El usuario hace clic o envía un formulario.
-2. El **handler** (`handlers/`) lee los datos y llama a una función de **API** (`api/`).
-3. La **API** usa `apiRequest()` y devuelve los datos o lanza un `ApiError`.
-4. La **feature** (`features/`) dibuja el resultado con los componentes de `ui/`.
+## Lo que todavía depende del backend
 
-Las pantallas nunca llaman a `fetch` directamente, y los componentes no conocen las pantallas.
+- El login real no está disponible. La pantalla permite entrar en modo demo, que solo sirve para recorrer la interfaz y no protege datos.
+- Las categorías y usuarios de algunos formularios son datos temporales.
+- Las pantallas de administración existen, pero no guardan cambios porque faltan endpoints para esos catálogos.
+- Los datos de perfil salen de la sesión local.
 
----
+## Documentos y pruebas
 
-## Convenciones
-
-- **Sin `innerHTML`.** Todo el HTML se crea con `h(tag, atributos, hijos)` de `core/dom.js`. Así no se inyecta código por accidente.
-- **Un archivo por pantalla o recurso.** Si una pantalla crece, divídela en más archivos dentro de su carpeta en `features/`.
-- **Idioma:** la interfaz y los comentarios van en español.
-- **Estados de pantalla:** cada pantalla debe manejar carga, vacío, error y datos (usa `loadingState`, `emptyState` y `errorState`).
-
-### Cómo agregar una pantalla nueva
-
-1. Crea `src/features/<area>/<pantalla>.js` con una función `renderMiPantalla(main)`.
-2. Si necesitas datos del backend, agrega el método en `src/api/<recurso>.js`.
-3. Agrega la ruta en `matchRoute()` y el caso en `renderPage()` dentro de `src/router.js`.
-4. Agrega el enlace en `NAV_ITEMS` de `src/ui/shell.js` si debe aparecer en el menú.
-
----
-
-## Estado actual
-
-Algunas partes dependen de funciones que el backend todavía no tiene. La interfaz las marca de forma visible:
-
-- **Autenticación:** no hay login real. Se usa un **modo demo** con datos de prueba. No protege información.
-- **Categorías y usuarios:** son catálogos temporales en `core/catalogs.js`.
-- **Administración** (categorías, usuarios, áreas): la pantalla existe, pero está deshabilitada hasta que haya endpoints.
-- **Perfil:** los datos vienen de la sesión, no de `GET /api/auth/me`.
-
-El detalle de cada endpoint que usa la app está en [`docs/06-contrato-api.md`](docs/06-contrato-api.md).
-
-El tablero de tareas y el cierre de pruebas están en [`docs/15-tablero-tareas.md`](docs/15-tablero-tareas.md) y [`docs/16-documento-pruebas-y-cierre.md`](docs/16-documento-pruebas-y-cierre.md). La colección Postman está en `postman/`.
-
----
+- [Contrato de API](docs/06-contrato-api.md): endpoints que usa el frontend.
+- [Tablero de tareas](docs/15-tablero-tareas.md): organización del trabajo y ramas actuales.
+- [Pruebas y estado de entrega](docs/16-documento-pruebas-y-cierre.md): qué está definido y qué falta ejecutar.
+- [Colección Postman](postman/README.md): instrucciones para probar la API.
 
 ## Roles
 
-| Rol            | Puede                                                                                  |
-|----------------|----------------------------------------------------------------------------------------|
-| Usuario        | Ver y crear incidentes, usar el asistente, consultar la base de conocimiento y analítica. |
-| Administrador  | Todo lo anterior, más crear y editar artículos, reindexar y administrar catálogos.      |
+| Rol | Acceso |
+|---|---|
+| Usuario | Incidentes, asistente, base de conocimiento y analítica. |
+| Administrador | Lo anterior, más edición de artículos y administración de catálogos. |
 
-Las rutas de administrador están protegidas en el frontend (en `router.js`, con la marca `admin` de cada ruta). El backend también debe validar los permisos.
+Las rutas de administración se ocultan o protegen desde el frontend. El backend también debe validar los permisos.
