@@ -1,4 +1,4 @@
-import { analiticaApi, apiRequest, articulosApi, asistenteApi, errorMessage, incidentesApi } from "./api.js";
+import { analiticaApi, apiRequest, articulosApi, asistenteApi, errorMessage, incidentesApi, saludApi } from "./api.js";
 
 const app = document.querySelector("#app");
 const storedSession = readSession();
@@ -606,7 +606,7 @@ function setConnectionFrom(error) {
   if (error?.status === 0 || error?.code === "DB_NO_DISPONIBLE") setConnection(false);
 }
 async function checkConnection() {
-  try { await apiRequest("/health"); setConnection(true); showToast("Conexión restablecida."); }
+  try { await saludApi.verificar(); setConnection(true); showToast("Conexión restablecida."); }
   catch (error) { setConnectionFrom(error); showToast(errorMessage(error), "error"); }
 }
 function formValues(form) {
