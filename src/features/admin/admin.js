@@ -1,7 +1,9 @@
-import { h } from "../../core/dom.js";
-import { button, emptyState, link, notice, pageHeader } from "../../ui/base.js";
-import { dataTable } from "../../ui/data.js";
-import { field } from "../../ui/forms.js";
+import { h, listOf, text } from "../../core/dom.js";
+import { catalogosApi } from "../../api/catalogos.js";
+import { badge, emptyState, errorState, link, loadingState, pageHeader } from "../../ui/base.js";
+import { dataTable, pagination } from "../../ui/data.js";
+import { field, fillSelect, switchField } from "../../ui/forms.js";
+import { setConnection, setConnectionFrom } from "../../ui/connection.js";
 
 const TITLES = {
   categorias: "Categorías",
@@ -9,94 +11,123 @@ const TITLES = {
   areas: "Áreas",
 };
 
-const SHAPES = {
+const ROLE_OPTIONS = [
+  { value: "USUARIO", label: "Usuario" },
+  { value: "ADMINISTRADOR", label: "Administrador" },
+];
+
+function activeBadge(activo) {
+  return badge(activo ? "Activo" : "Inactivo", activo ? "success" : "neutral");
+}
+
+const SECTIONS = {
   categorias: {
-    headers: ["Nombre", "Descripción", "Incidentes"],
-    fields: [["Nombre", "nombre"], ["Descripción", "descripcion"]],
-  },
-  usuarios: {
-    headers: ["Nombre", "Correo", "Rol", "Área", "Activo"],
-    fields: [["Nombre", "nombre"], ["Correo", "correo"], ["Rol", "rol"], ["Área", "area"], ["Activo", "activo"]],
+    load: (page) => catalogosApi.categorias({ page, limit: 20 }),
+    headers: ["Nombre", "Descripción"],
+    row: (item) => [h("td", { text: text(item.nombre) }), h("td", { text: text(item.descripcion) })],
+    fields: () => [
+      field("Nombre", "nombre", { required: true, maxlength: 80 }),
+      field("Descripción", "descripcion", { textarea: true, maxlength: 2000, rows: 3 }),
+    ],
   },
   areas: {
-    headers: ["Nombre", "Descripción", "Activo", "Usuarios"],
-    fields: [["Nombre", "nombre"], ["Descripción", "descripcion"]],
+    load: (page) => catalogosApi.areas({ page, limit: 20 }),
+    headers: ["Nombre", "Descripción", "Estado"],
+    row: (item) => [
+      h("td", { text: text(item.nombre) }),
+      h("td", { text: text(item.descripcion) }),
+      h("td", {}, activeBadge(item.activo)),
+    ],
+    fields: () => [
+      field("Nombre", "nombre", { required: true, maxlength: 80 }),
+      field("Descripción", "descripcion", { textarea: true, maxlength: 2000, rows: 3 }),
+      switchField("Activa", "activo", true),
+    ],
+  },
+  usuarios: {
+    load: (page) => catalogosApi.usuarios({ page, limit: 20 }),
+    headers: ["Nombre", "Correo", "Rol", "Área", "Estado"],
+    row: (item) => [
+      h("td", { text: text(item.nombre) }),
+      h("td", { text: text(item.correo) }),
+      h("td", {}, badge(item.rol === "ADMINISTRADOR" ? "Administrador" : "Usuario", item.rol === "ADMINISTRADOR" ? "info" : "neutral")),
+      h("td", { text: text(item.area?.nombre) }),
+      h("td", {}, activeBadge(item.activo)),
+    ],
+    fields: () => {
+      const areaField = field("Área", "areaId", { select: [], required: true });
+      fillSelect(areaField.querySelector("select"), async () => {
+        const items = listOf(await catalogosApi.areas({ activo: true }));
+        return items.map((area) => ({ value: String(area.id), label: area.nombre }));
+      });
+      return [
+        field("Nombre", "nombre", { required: true, maxlength: 120 }),
+        field("Correo", "correo", { type: "email", required: true, maxlength: 160 }),
+        field("Contraseña inicial", "password", { type: "password", required: true, minlength: 8, maxlength: 128 }),
+        field("Rol", "rol", { select: ROLE_OPTIONS, value: "USUARIO", required: true }),
+        areaField,
+        switchField("Activo", "activo", true),
+      ];
+    },
   },
 };
 
-const HINT = "Disponible cuando exista el endpoint de catálogo.";
+export async function renderAdmin(main, section) {
+  const config = SECTIONS[section];
+  const currentPage = Number(new URLSearchParams(location.search).get("page")) || 1;
 
-export function renderAdmin(main, section) {
-  const config = SHAPES[section];
-  const tabs = [];
+  const tabs = Object.entries(TITLES).map(([key, title]) =>
+    link(title, `/administracion/${key}`, key === section ? "tab is-active" : "tab"));
 
-  for (const [key, title] of Object.entries(TITLES)) {
-    let className = "tab";
-    if (key === section) className += " is-active";
-    tabs.push(link(title, `/administracion/${key}`, className));
-  }
-
-  const formFields = [];
-  for (const [label, name] of config.fields) {
-    formFields.push(createFormControl(label, name));
-  }
-
-  const disabledForm = h("form", {
-    class: "form-panel admin-placeholder",
-    "aria-describedby": "admin-backend-block",
-  }, [
-    h("h2", {
-      class: "panel-title",
-      text: `Nuevo registro de ${TITLES[section].toLowerCase()}`,
-    }),
-    h("div", { class: "form-grid" }, formFields),
-    button("Guardar", "", "primary", { disabled: true }),
+  const listHost = h("section", {}, [
+    h("h2", { class: "section-heading", text: TITLES[section] }),
+    loadingState(`Cargando ${TITLES[section].toLowerCase()}`),
   ]);
 
-  const formControls = disabledForm.querySelectorAll("input, textarea, select");
-  for (const input of formControls) input.disabled = true;
-
-  const page = h("div", { class: "page" }, [
-    pageHeader(`Administración · ${TITLES[section]}`, "Gobierno de los catálogos de Next Support."),
-    h("nav", { class: "tabs", "aria-label": "Administración" }, tabs),
-    notice(`Función pendiente de backend: no existe GET/POST para ${section}. No se guardan cambios desde esta pantalla.`, "warning"),
-    h("div", { id: "admin-backend-block", class: "admin-layout" }, [
-      h("section", {}, [
-        h("h2", { class: "section-heading", text: TITLES[section] }),
-        dataTable(TITLES[section], config.headers, []),
-        emptyState("No hay datos disponibles", "Cuando el backend publique este catálogo, aparecerán aquí los registros."),
-      ]),
-      disabledForm,
+  const form = h("form", {
+    class: "form-panel",
+    "data-action": "admin-create",
+    "data-section": section,
+    novalidate: true,
+  }, [
+    h("h2", { class: "panel-title", text: `Nuevo registro de ${TITLES[section].toLowerCase()}` }),
+    h("div", { class: "form-grid" }, config.fields()),
+    h("p", { class: "form-error", role: "alert" }),
+    h("div", { class: "form-actions" }, [
+      h("button", { class: "button button--primary", type: "submit" }, "Guardar"),
     ]),
   ]);
 
-  main.replaceChildren(page);
+  main.replaceChildren(h("div", { class: "page" }, [
+    pageHeader(`Administración · ${TITLES[section]}`, "Gobierno de los catálogos de Next Support."),
+    h("nav", { class: "tabs", "aria-label": "Administración" }, tabs),
+    h("div", { class: "admin-layout" }, [listHost, form]),
+  ]));
+
+  await loadList(listHost, config, section, currentPage);
 }
 
-function createFormControl(label, name) {
-  if (name === "rol") {
-    return field(label, `admin-${name}`, {
-      select: [
-        { value: "ADMINISTRADOR", label: "Administrador" },
-        { value: "USUARIO", label: "Usuario" },
-      ],
-      hint: HINT,
-    });
-  }
+async function loadList(host, config, section, page) {
+  const heading = h("h2", { class: "section-heading", text: TITLES[section] });
 
-  if (name === "area") {
-    return field(label, `admin-${name}`, {
-      select: [{ value: "", label: "Área" }],
-      hint: HINT,
-    });
-  }
+  try {
+    const body = await config.load(page);
+    const items = listOf(body);
+    setConnection(true);
 
-  if (name === "activo") {
-    return h("label", { class: "checkbox-field" }, [
-      h("input", { type: "checkbox" }),
-      h("span", { text: "Activo" }),
-    ]);
-  }
+    if (!items.length) {
+      host.replaceChildren(heading, emptyState("Aún no hay registros", "Usa el formulario para crear el primero."));
+      return;
+    }
 
-  return field(label, `admin-${name}`, { hint: HINT });
+    const rows = items.map((item) => h("tr", {}, config.row(item)));
+    host.replaceChildren(
+      heading,
+      dataTable(TITLES[section], config.headers, rows),
+      pagination(body?.paginacion, `/administracion/${section}`),
+    );
+  } catch (error) {
+    host.replaceChildren(heading, errorState(error, () => loadList(host, config, section, page)));
+    setConnectionFrom(error);
+  }
 }

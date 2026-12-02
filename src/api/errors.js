@@ -11,10 +11,27 @@ const MENSAJES = {
   REINDEXACION_FALLIDA: "Se guardó el artículo, pero no se pudo indexar.",
   TIEMPO_AGOTADO: "La solicitud tardó demasiado. Inténtalo de nuevo.",
   ERROR_INTERNO: "Ocurrió un error inesperado. Inténtalo de nuevo.",
+  ACCESO_DENEGADO: "No tienes permisos para realizar esta operación.",
+  USUARIO_NO_AUTORIZADO: "No puedes registrar acciones a nombre de otro usuario.",
+  REGISTRO_DUPLICADO: "Ya existe un registro con esos datos.",
+  DEMASIADAS_PETICIONES: "Hiciste demasiadas peticiones seguidas. Espera un minuto e inténtalo de nuevo.",
+  DEMASIADOS_INTENTOS_LOGIN: "Demasiados intentos de inicio de sesión. Espera un minuto e inténtalo de nuevo.",
 };
+
+function primerErrorDeCampo(details) {
+  const campos = details?.campos;
+  if (!campos || typeof campos !== "object") return null;
+  for (const mensajes of Object.values(campos)) {
+    if (Array.isArray(mensajes) && mensajes.length) return mensajes[0];
+  }
+  return null;
+}
 
 export function errorMessage(error) {
   if (!error) return MENSAJES.ERROR_INTERNO;
+  if (error.code === "VALIDACION_FALLIDA") {
+    return primerErrorDeCampo(error.details) || error.message || MENSAJES.ERROR_INTERNO;
+  }
   if (MENSAJES[error.code]) return MENSAJES[error.code];
   if (error.message) return error.message;
   return MENSAJES.ERROR_INTERNO;

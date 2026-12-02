@@ -1,13 +1,13 @@
 import { h, text, fmtNumber } from "../core/dom.js";
 import {
-  CATEGORIAS_TEMPORALES,
   ESTADOS,
   ESTADO_LABELS,
   PRIORIDADES,
   PRIORIDAD_LABELS,
 } from "../core/catalogs.js";
 import { button, link } from "./base.js";
-import { field } from "./forms.js";
+import { field, fillSelect } from "./forms.js";
+import { opcionesCategorias } from "../api/catalogos.js";
 
 export function dataTable(caption, headers, rows) {
   const table = h("table", { class: "data-table" });
@@ -115,11 +115,13 @@ export function filterForm(keys, title = "Filtros") {
     fields.push(field("Hasta", "fechaFin", { type: "date", value: filters.fechaFin }));
   }
   if (keys.includes("categoriaId")) {
-    fields.push(field("Categoría", "categoriaId", {
+    const categoryField = field("Categoría", "categoriaId", {
       value: filters.categoriaId,
-      select: CATEGORIAS_TEMPORALES,
-      hint: "Catálogo temporal: el backend aún no expone categorías.",
-    }));
+      select: [],
+      placeholder: "Todas",
+    });
+    fillSelect(categoryField.querySelector("select"), opcionesCategorias, filters.categoriaId, "Todas");
+    fields.push(categoryField);
   }
   if (keys.includes("prioridad")) {
     fields.push(field("Prioridad", "prioridad", {

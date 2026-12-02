@@ -1,21 +1,40 @@
 import { h } from "../../core/dom.js";
-import {
-  CATEGORIAS_TEMPORALES,
-  PRIORIDADES,
-  PRIORIDAD_LABELS,
-  USUARIOS_TEMPORALES,
-} from "../../core/catalogs.js";
+import { PRIORIDADES, PRIORIDAD_LABELS } from "../../core/catalogs.js";
+import { isAdmin, sessionUser } from "../../core/session.js";
+import { catalogosApi, opcionesCategorias } from "../../api/catalogos.js";
 import { link, notice, pageHeader } from "../../ui/base.js";
-import { field } from "../../ui/forms.js";
+import { field, fillSelect } from "../../ui/forms.js";
+
+async function opcionesUsuarios() {
+  const body = await catalogosApi.usuarios({ activo: true });
+  const usuarios = Array.isArray(body?.data) ? body.data : [];
+  return usuarios.map((usuario) => {
+    const area = usuario.area?.nombre ? ` · ${usuario.area.nombre}` : "";
+    return { value: String(usuario.id), label: `${usuario.nombre}${area}` };
+  });
+}
 
 export function renderIncidentForm(main) {
-  const priorityOptions = [];
-  for (const priority of PRIORIDADES) {
-    priorityOptions.push({
-      value: priority,
-      label: PRIORIDAD_LABELS[priority],
-    });
-  }
+  const priorityOptions = PRIORIDADES.map((priority) => ({
+    value: priority,
+    label: PRIORIDAD_LABELS[priority],
+  }));
+
+  const admin = isAdmin();
+  const currentUser = sessionUser();
+
+  const categoryField = field("Categoría", "categoriaId", { select: [], required: true });
+  const responsibleField = admin
+    ? field("Usuario responsable", "usuarioId", {
+      select: [],
+      required: true,
+      hint: "Como administrador puedes registrar el incidente a nombre de otra persona.",
+    })
+    : null;
+
+  const ownerNotice = admin
+    ? notice("El incidente se creará con estado Abierto.", "info")
+    : notice(`El incidente se creará con estado Abierto a nombre de ${currentUser?.nombre ?? "tu usuario"}.`, "info");
 
   const form = h("form", {
     class: "form-panel",
@@ -31,21 +50,22 @@ export function renderIncidentForm(main) {
       rows: 6,
     }),
     h("div", { class: "form-grid" }, [
-      field("Categoría", "categoriaId", { select: CATEGORIAS_TEMPORALES, required: true }),
+      categoryField,
       field("Prioridad", "prioridad", { select: priorityOptions, required: true }),
     ]),
-    field("Usuario responsable", "usuarioId", {
-      select: USUARIOS_TEMPORALES,
-      required: true,
-      hint: "Catálogo temporal: confirma IDs con el backend.",
-    }),
-    notice("El incidente se creará con estado Abierto. Los catálogos son temporales hasta que exista su API.", "warning"),
+    responsibleField,
+    ownerNotice,
     h("p", { class: "form-error", role: "alert" }),
     h("div", { class: "form-actions" }, [
       link("Cancelar", "/incidentes", "button button--secondary"),
       h("button", { class: "button button--primary", type: "submit" }, "Crear incidente"),
     ]),
   ]);
+
+  fillSelect(categoryField.querySelector("select"), opcionesCategorias);
+  if (responsibleField) {
+    fillSelect(responsibleField.querySelector("select"), opcionesUsuarios, currentUser?.id ?? "");
+  }
 
   const description = form.querySelector('[name="descripcion"]');
   const counter = h("small", {

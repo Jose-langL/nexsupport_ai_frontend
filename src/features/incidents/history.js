@@ -14,7 +14,7 @@ export async function renderHistory(id) {
     return emptyState(
       "Este incidente no tiene consultas al asistente",
       "Haz una consulta para crear el primer registro.",
-      link(`/incidentes/${escapePath(id)}?tab=asistente`, "Ir al asistente", "button button--primary"),
+      link("Ir al asistente", `/incidentes/${escapePath(id)}?tab=asistente`, "button button--primary"),
     );
   }
 

@@ -105,10 +105,10 @@ export function validationError(values) {
   const rules = {
     titulo: [5, 200, "El título debe tener entre 5 y 200 caracteres."],
     descripcion: [10, 5000, "La descripción debe tener entre 10 y 5000 caracteres."],
-    problema: [1, 5000, "Escribe el problema."],
-    sintomas: [1, 5000, "Escribe los síntomas."],
-    causa: [1, 5000, "Escribe la causa."],
-    solucion: [1, 5000, "Escribe la solución."],
+    problema: [10, 5000, "El problema debe tener entre 10 y 5000 caracteres."],
+    sintomas: [10, 5000, "Los síntomas deben tener entre 10 y 5000 caracteres."],
+    causa: [10, 5000, "La causa debe tener entre 10 y 5000 caracteres."],
+    solucion: [10, 5000, "La solución debe tener entre 10 y 5000 caracteres."],
   };
 
   for (const name of Object.keys(rules)) {
@@ -161,4 +161,31 @@ export function formValues(form) {
   }
 
   return valores;
+}
+
+/**
+ * Carga opciones remotas en un <select> ya renderizado. Mantiene la opción vacía
+ * inicial y marca el valor seleccionado. Si falla, deja un mensaje en el hint.
+ */
+export async function fillSelect(select, loadOptions, selectedValue = "", placeholder = "Selecciona…") {
+  if (!select) return;
+  select.disabled = true;
+  select.replaceChildren(h("option", { value: "", text: "Cargando…" }));
+
+  try {
+    const options = await loadOptions();
+    select.replaceChildren(h("option", { value: "", text: placeholder }));
+    for (const option of options) {
+      select.append(h("option", {
+        value: option.value,
+        selected: String(option.value) === String(selectedValue),
+        text: option.label,
+      }));
+    }
+    select.disabled = false;
+  } catch (error) {
+    select.replaceChildren(h("option", { value: "", text: "No se pudo cargar" }));
+    const errorOutput = document.getElementById(`${select.id}-error`);
+    if (errorOutput) errorOutput.textContent = error?.message || "No se pudo cargar el catálogo.";
+  }
 }

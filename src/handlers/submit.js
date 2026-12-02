@@ -5,6 +5,7 @@ import { saveSession } from "../core/session.js";
 import { authApi } from "../api/auth.js";
 import { incidentesApi } from "../api/incidentes.js";
 import { articulosApi } from "../api/articulos.js";
+import { catalogosApi, invalidarCategorias } from "../api/catalogos.js";
 import { asistenteApi } from "../api/asistente.js";
 import { errorMessage } from "../api/errors.js";
 import { formValues, setBusy, setFormError, validationError } from "../ui/forms.js";
@@ -66,6 +67,11 @@ export async function handleSubmit(event) {
   if (action === "update-article") {
     event.preventDefault();
     await submitArticle(form, formValues(form), false);
+    return;
+  }
+  if (action === "admin-create") {
+    event.preventDefault();
+    await submitAdminCreate(form, formValues(form));
   }
 }
 
@@ -94,8 +100,8 @@ async function submitLogin(form, values) {
     setFormError(form, "Escribe un correo válido.", "correo");
     return;
   }
-  if (String(values.password ?? "").length < 8) {
-    setFormError(form, "La contraseña debe tener al menos 8 caracteres.", "password");
+  if (!String(values.password ?? "")) {
+    setFormError(form, "Escribe tu contraseña.", "password");
     return;
   }
 
@@ -188,8 +194,8 @@ async function submitCreateIncident(form, values) {
       descripcion: values.descripcion.trim(),
       categoriaId: Number(values.categoriaId),
       prioridad: values.prioridad,
-      usuarioId: Number(values.usuarioId),
     };
+    if (values.usuarioId) incidentData.usuarioId = Number(values.usuarioId);
     const response = await incidentesApi.crear(incidentData);
     const incident = dataOf(response);
     showToast(`Incidente #${incident.id} creado.`);
@@ -304,16 +310,14 @@ async function submitArticle(form, values, isCreate) {
   setBusy(form, true, "Guardando…");
 
   try {
-    let response;
-    if (isCreate) {
-      response = dataOf(await articulosApi.crear(articleData));
-    } else {
-      response = dataOf(await articulosApi.actualizar(form.dataset.id, articleData));
-    }
+    const response = isCreate
+      ? await articulosApi.crear(articleData)
+      : await articulosApi.actualizar(form.dataset.id, articleData);
 
-    const article = response?.data ?? response;
-    const indexingFailed = response?.reindexacion === "fallida"
-      || response?.reindexacion?.estado === "fallida";
+    const article = dataOf(response);
+    const reindex = response?.reindexacion;
+    const reindexState = String(reindex?.estado ?? reindex ?? "").toLowerCase();
+    const indexingFailed = reindexState === "fallida" || reindexState === "error";
 
     if (indexingFailed) {
       showToast("Guardado. No se pudo indexar; reintenta más tarde.", "warning");
@@ -324,6 +328,77 @@ async function submitArticle(form, values, isCreate) {
     navigate(`/conocimiento/${escapePath(article.id)}`);
   } catch (error) {
     setFormError(form, errorMessage(error));
+    setConnectionFrom(error);
+  } finally {
+    setBusy(form, false);
+  }
+}
+
+const ADMIN_CREATORS = {
+  categorias: {
+    create: (values) => catalogosApi.crearCategoria({
+      nombre: values.nombre.trim(),
+      descripcion: values.descripcion?.trim() || null,
+    }),
+    validate: (values) => (values.nombre?.trim().length >= 2 ? null : ["nombre", "El nombre debe tener entre 2 y 80 caracteres."]),
+    done: (item) => {
+      invalidarCategorias();
+      return `Categoría «${item.nombre}» creada.`;
+    },
+  },
+  areas: {
+    create: (values) => catalogosApi.crearArea({
+      nombre: values.nombre.trim(),
+      descripcion: values.descripcion?.trim() || null,
+      activo: Boolean(values.activo),
+    }),
+    validate: (values) => (values.nombre?.trim().length >= 2 ? null : ["nombre", "El nombre debe tener entre 2 y 80 caracteres."]),
+    done: (item) => `Área «${item.nombre}» creada.`,
+  },
+  usuarios: {
+    create: (values) => catalogosApi.crearUsuario({
+      nombre: values.nombre.trim(),
+      correo: values.correo.trim().toLowerCase(),
+      password: values.password,
+      rol: values.rol,
+      areaId: Number(values.areaId),
+      activo: Boolean(values.activo),
+    }),
+    validate: (values) => {
+      if ((values.nombre?.trim().length ?? 0) < 2) return ["nombre", "El nombre debe tener entre 2 y 120 caracteres."];
+      if (!EMAIL_PATTERN.test(values.correo?.trim() ?? "")) return ["correo", "Escribe un correo válido."];
+      const password = String(values.password ?? "");
+      if (password.length < 8 || new TextEncoder().encode(password).length > 72) {
+        return ["password", "La contraseña debe tener 8 caracteres como mínimo y no superar 72 bytes."];
+      }
+      if (!values.rol) return ["rol", "Selecciona un rol."];
+      if (!values.areaId) return ["areaId", "Selecciona un área."];
+      return null;
+    },
+    done: (item) => `Usuario «${item.nombre}» creado.`,
+  },
+};
+
+async function submitAdminCreate(form, values) {
+  const creator = ADMIN_CREATORS[form.dataset.section];
+  if (!creator) return;
+
+  const invalid = creator.validate(values);
+  if (invalid) {
+    setFormError(form, invalid[1], invalid[0]);
+    return;
+  }
+
+  setBusy(form, true, "Guardando…");
+  try {
+    const item = dataOf(await creator.create(values));
+    showToast(creator.done(item));
+    refreshRoute();
+  } catch (error) {
+    const message = error.code === "REGISTRO_DUPLICADO"
+      ? "Ya existe un registro con ese nombre o correo."
+      : errorMessage(error);
+    setFormError(form, message);
     setConnectionFrom(error);
   } finally {
     setBusy(form, false);
