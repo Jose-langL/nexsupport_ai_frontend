@@ -1,12 +1,14 @@
-
 import { h, escapePath, fmtDate, listOf, text } from "../../core/dom.js";
 import { incidentesApi } from "../../api/incidentes.js";
 import { badge, button, emptyState, link } from "../../ui/base.js";
 
-
 export async function renderHistory(id) {
-  const body = await incidentesApi.asistencias(id);
-  const items = listOf(body).sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+  const response = await incidentesApi.asistencias(id);
+  const items = listOf(response);
+
+  items.sort(function (first, second) {
+    return new Date(second.fecha) - new Date(first.fecha);
+  });
 
   if (!items.length) {
     return emptyState(
@@ -15,37 +17,91 @@ export async function renderHistory(id) {
       link(`/incidentes/${escapePath(id)}?tab=asistente`, "Ir al asistente", "button button--primary"),
     );
   }
-  return h("div", { class: "timeline" }, items.map((item) => historyItem(item, id)));
+
+  const historyItems = [];
+  for (const item of items) historyItems.push(createHistoryItem(item));
+  return h("div", { class: "timeline" }, historyItems);
 }
 
-function historyItem(item) {
-  const responseId = item.respuesta?.respuestaId ?? item.respuesta?.id ?? item.respuestaId;
-  const ratings = item.calificaciones ?? item.respuesta?.calificaciones ?? [];
+function createHistoryItem(item) {
+  const answer = item.respuesta;
+  let responseId = item.respuestaId;
+  if (answer && answer.respuestaId !== undefined && answer.respuestaId !== null) {
+    responseId = answer.respuestaId;
+  } else if (answer && answer.id !== undefined && answer.id !== null) {
+    responseId = answer.id;
+  }
 
-  const ratingNodes = ratings.map((rating) => h("div", { class: "rating-history-row" }, [
-    h("p", { class: "rating-line", text: `Calificación ${rating.puntuacion} de 5${rating.comentario ? ` · ${rating.comentario}` : ""} · ${fmtDate(rating.fecha)}` }),
-    responseId
-      ? button("Actualizar calificación", "open-rating", "ghost", { "data-response-id": responseId, "data-score": rating.puntuacion, "data-comment": rating.comentario ?? "" })
-      : null,
-  ]));
+  let ratings = item.calificaciones;
+  if (!ratings && answer) ratings = answer.calificaciones;
+  if (!ratings) ratings = [];
 
-  return h("article", { class: "timeline-item" }, [
+  const ratingRows = [];
+  for (const rating of ratings) {
+    let comment = "";
+    if (rating.comentario) comment = ` · ${rating.comentario}`;
+
+    const row = h("div", { class: "rating-history-row" }, [
+      h("p", {
+        class: "rating-line",
+        text: `Calificación ${rating.puntuacion} de 5${comment} · ${fmtDate(rating.fecha)}`,
+      }),
+    ]);
+
+    if (responseId) {
+      row.append(button("Actualizar calificación", "open-rating", "ghost", {
+        "data-response-id": responseId,
+        "data-score": rating.puntuacion,
+        "data-comment": rating.comentario ?? "",
+      }));
+    }
+
+    ratingRows.push(row);
+  }
+
+  const titleId = item.consultaId ?? item.id;
+  const children = [
     h("div", { class: "timeline-head" }, [
-      h("div", {}, [h("strong", { text: `Consulta #${text(item.consultaId ?? item.id)}` }), h("time", { datetime: item.fecha, text: fmtDate(item.fecha) })]),
+      h("div", {}, [
+        h("strong", { text: `Consulta #${text(titleId)}` }),
+        h("time", { datetime: item.fecha, text: fmtDate(item.fecha) }),
+      ]),
       badge(item.estado),
     ]),
     h("p", { class: "question-text", text: text(item.pregunta) }),
-    item.respuesta
-      ? h("div", { class: "history-answer" }, [
-        h("h3", { text: "Respuesta" }),
-        h("p", { text: text(item.respuesta.texto ?? item.respuesta.solucionSugerida) }),
-        item.respuesta.fuentes?.length
-          ? h("p", { text: `Fuentes: ${item.respuesta.fuentes.map((source) => `${source.titulo} (${Math.round(Number(source.similitud) * 100)} %)`).join(" · ")}` })
-          : null,
-        h("p", { class: "field-hint", text: `Respuesta #${text(responseId)}` }),
-      ])
-      : h("p", { class: "field-hint", text: "Esta consulta no tiene una respuesta disponible." }),
-    ...ratingNodes,
-    !ratings.length && responseId ? button("Calificar respuesta", "open-rating", "secondary", { "data-response-id": responseId }) : null,
-  ]);
+  ];
+
+  if (answer) {
+    const answerText = answer.texto ?? answer.solucionSugerida;
+    const answerContent = [
+      h("h3", { text: "Respuesta" }),
+      h("p", { text: text(answerText) }),
+    ];
+
+    if (answer.fuentes?.length) {
+      const sources = [];
+      for (const source of answer.fuentes) {
+        const percent = Math.round(Number(source.similitud) * 100);
+        sources.push(`${source.titulo} (${percent} %)`);
+      }
+      answerContent.push(h("p", { text: `Fuentes: ${sources.join(" · ")}` }));
+    }
+
+    answerContent.push(h("p", { class: "field-hint", text: `Respuesta #${text(responseId)}` }));
+    children.push(h("div", { class: "history-answer" }, answerContent));
+  } else {
+    children.push(h("p", {
+      class: "field-hint",
+      text: "Esta consulta no tiene una respuesta disponible.",
+    }));
+  }
+
+  children.push(...ratingRows);
+  if (!ratings.length && responseId) {
+    children.push(button("Calificar respuesta", "open-rating", "secondary", {
+      "data-response-id": responseId,
+    }));
+  }
+
+  return h("article", { class: "timeline-item" }, children);
 }
