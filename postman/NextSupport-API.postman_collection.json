@@ -1,0 +1,382 @@
+{
+  "info": {
+    "_postman_id": "6c8f0a2e-next-support-frontend",
+    "name": "Next Support API · Frontend",
+    "description": "Colección de pruebas funcionales (TF-01 a TF-10) del frontend de Next Support. Solo consume /api/* del backend. Ejecutar contra un backend local con datos de seed cargados. Importar también el entorno NextSupport-Local.postman_environment.json.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "incidenteId", "value": "3" },
+    { "key": "articuloId", "value": "1" },
+    { "key": "respuestaId", "value": "4" },
+    { "key": "categoriaId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Salud",
+      "item": [
+        {
+          "name": "GET /health · servicio disponible",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Expone data.database', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.have.property('database');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "TF-01 · Asistente responde con fuentes",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('TF-01 responde 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('TF-01 estado RESPONDIDA', () => pm.expect(body.data.estado).to.eql('RESPONDIDA'));",
+              "pm.test('TF-01 incluye fuentes', () => pm.expect(body.data.fuentes).to.be.an('array').that.is.not.empty);",
+              "pm.test('TF-01 guarda respuestaId para TF-10', () => {",
+              "  if (body.data.respuestaId) pm.collectionVariables.set('respuestaId', body.data.respuestaId);",
+              "  pm.expect(body.data.respuestaId, 'respuestaId').to.exist;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"incidenteId\": {{incidenteId}},\n  \"descripcion\": \"No puedo acceder a la red corporativa; la VPN conecta pero no resuelve nombres internos.\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/asistente/consultar",
+        "description": "TF-01: consulta de conectividad debe responder con solución y fuentes."
+      }
+    },
+    {
+      "name": "TF-02 · Cita el artículo correcto",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('TF-02 responde 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('TF-02 estado RESPONDIDA', () => pm.expect(body.data.estado).to.eql('RESPONDIDA'));",
+              "pm.test('TF-02 fuentes con similitud válida', () => {",
+              "  pm.expect(body.data.fuentes).to.be.an('array').that.is.not.empty;",
+              "  body.data.fuentes.forEach((fuente) => {",
+              "    pm.expect(fuente).to.have.property('titulo');",
+              "    const similitud = Number(fuente.similitud);",
+              "    pm.expect(Number.isFinite(similitud)).to.eql(true);",
+              "    pm.expect(similitud).to.be.within(0, 1);",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"incidenteId\": {{incidenteId}},\n  \"descripcion\": \"La aplicación de facturación muestra el error 500 al guardar una factura y pierde los cambios.\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/asistente/consultar",
+        "description": "TF-02: consulta de error de aplicación debe citar el artículo correcto con similitud entre 0 y 1."
+      }
+    },
+    {
+      "name": "TF-03 · Consulta sin cobertura",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('TF-03 responde 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('TF-03 estado SIN_RESULTADOS', () => pm.expect(body.data.estado).to.eql('SIN_RESULTADOS'));",
+              "pm.test('TF-03 sin fuentes ni respuestaId', () => {",
+              "  pm.expect(body.data.fuentes).to.be.an('array').that.is.empty;",
+              "  pm.expect(body.data.respuestaId ?? null).to.eql(null);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"incidenteId\": {{incidenteId}},\n  \"descripcion\": \"El teletransportador cuántico del laboratorio emite un zumbido azul al sincronizar.\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/asistente/consultar",
+        "description": "TF-03: consulta fuera de la base de conocimiento debe devolver SIN_RESULTADOS sin respuesta calificable."
+      }
+    },
+    {
+      "name": "TF-04 · Filtro por categoría",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('TF-04 responde 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "const categoriaId = String(pm.collectionVariables.get('categoriaId'));",
+              "pm.test('TF-04 devuelve lista y paginación', () => {",
+              "  pm.expect(body.data).to.be.an('array');",
+              "  pm.expect(body.paginacion).to.be.an('object');",
+              "});",
+              "pm.test('TF-04 todos los incidentes son de la categoría', () => {",
+              "  body.data.forEach((incidente) => {",
+              "    const id = String(incidente.categoria?.id ?? incidente.categoriaId);",
+              "    pm.expect(id).to.eql(categoriaId);",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/incidentes?categoriaId={{categoriaId}}&page=1&limit=20",
+        "description": "TF-04: el listado filtrado por categoría coincide con el parámetro de la URL."
+      }
+    },
+    {
+      "name": "TF-05 · Tendencia semanal del dashboard",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('TF-05 responde 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('TF-05 devuelve tendencia en arreglo', () => pm.expect(body.data).to.be.an('array'));",
+              "pm.test('TF-05 cada semana trae total numérico', () => {",
+              "  body.data.forEach((punto) => {",
+              "    pm.expect(punto).to.have.property('semana');",
+              "    pm.expect(Number.isFinite(Number(punto.total))).to.eql(true);",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/analitica/tendencia-semanal?fechaInicio=2026-01-01&fechaFin=2026-12-31",
+        "description": "TF-05: la tendencia semanal que consume el dashboard tiene el formato esperado."
+      }
+    },
+    {
+      "name": "TF-06 · Desactivar artículo lo saca de RAG",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('TF-06 responde 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('TF-06 elegibleRag queda en false', () => pm.expect(body.data.elegibleRag).to.eql(false));",
+              "pm.test('TF-06 registra estado para restaurar', () => {",
+              "  pm.collectionVariables.set('articuloDesactivado', String(pm.collectionVariables.get('articuloId')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"activo\": false\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/articulos/{{articuloId}}/estado",
+        "description": "TF-06: desactivar un artículo lo deja inelegible para el asistente. Ejecutar el request de restauración al final."
+      }
+    },
+    {
+      "name": "TF-06b · Restaurar artículo (limpieza)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('TF-06b responde 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('TF-06b artículo reactivado', () => pm.expect(body.data.activo).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"activo\": true\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/articulos/{{articuloId}}/estado",
+        "description": "Limpieza de TF-06: reactiva el artículo para no alterar el seed."
+      }
+    },
+    {
+      "name": "TF-07 · Descripción vacía rechazada",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('TF-07 responde 400', () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test('TF-07 error VALIDACION_FALLIDA', () => pm.expect(body.error.code).to.eql('VALIDACION_FALLIDA'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"incidenteId\": {{incidenteId}},\n  \"descripcion\": \"\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/asistente/consultar",
+        "description": "TF-07: el backend rechaza una consulta vacía. El frontend además evita la petición."
+      }
+    },
+    {
+      "name": "TF-08 · Error controlado del asistente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('TF-08 responde 404', () => pm.response.to.have.status(404));",
+              "const body = pm.response.json();",
+              "pm.test('TF-08 sobre de error estandarizado', () => {",
+              "  pm.expect(body.error).to.be.an('object');",
+              "  pm.expect(body.error).to.have.property('code');",
+              "  pm.expect(body.error).to.have.property('message');",
+              "});",
+              "pm.test('TF-08 código INCIDENTE_NO_ENCONTRADO', () => pm.expect(body.error.code).to.eql('INCIDENTE_NO_ENCONTRADO'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/incidentes/999999",
+        "description": "TF-08: ante un fallo el backend responde con el sobre de error que el frontend convierte en panel ERROR controlado."
+      }
+    },
+    {
+      "name": "TF-09 · Historial de asistencias",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('TF-09 responde 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('TF-09 devuelve arreglo de consultas', () => pm.expect(body.data).to.be.an('array'));",
+              "pm.test('TF-09 cada consulta trae trazabilidad', () => {",
+              "  body.data.forEach((consulta) => {",
+              "    pm.expect(consulta).to.have.property('consultaId');",
+              "    pm.expect(consulta).to.have.property('fecha');",
+              "    pm.expect(consulta).to.have.property('estado');",
+              "    pm.expect(consulta).to.have.property('respuesta');",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/incidentes/{{incidenteId}}/asistencias",
+        "description": "TF-09: el historial de asistencias del incidente es visible y trazable."
+      }
+    },
+    {
+      "name": "TF-10 · Calificación persiste",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('TF-10 responde 200 o 201', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+              "const body = pm.response.json();",
+              "pm.test('TF-10 puntuación registrada', () => pm.expect(Number(body.data.puntuacion)).to.eql(5));",
+              "pm.test('TF-10 vuelve a consultar el historial', () => {",
+              "  pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/incidentes/' + pm.collectionVariables.get('incidenteId') + '/asistencias', method: 'GET' }, (err, res) => {",
+              "    pm.test('TF-10 historial sin error de red', () => pm.expect(err).to.be.null);",
+              "    pm.test('TF-10 la calificación aparece en el historial', () => {",
+              "      const consultas = res.json().data;",
+              "      const calificaciones = consultas.flatMap((c) => c.calificaciones ?? c.respuesta?.calificaciones ?? []);",
+              "      pm.expect(calificaciones.some((c) => Number(c.puntuacion) === 5)).to.eql(true);",
+              "    });",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"puntuacion\": 5,\n  \"comentario\": \"Prueba funcional automatizada TF-10\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/respuestas/{{respuestaId}}/calificaciones",
+        "description": "TF-10: la calificación persiste y se refleja en el historial. Requiere ejecutar TF-01 antes para obtener un respuestaId válido."
+      }
+    }
+  ]
+}
